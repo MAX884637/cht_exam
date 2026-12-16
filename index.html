@@ -818,20 +818,55 @@
           <summary style="cursor:pointer; font-weight:700; color:var(--navy); font-size:13.8px;">📖 展開查看：Google Apps Script 後端程式碼（Code.gs）</summary>
           <div style="margin-top:8px;">
             <button class="btn btn-sm btn-outline" onclick="copyGasCode()" style="margin-bottom:8px;">📋 一鍵複製 Code.gs</button>
-            <pre class="code-block" id="gas-code-block">// ===== 1. 雲端考生名單驗證（正式考場輸入員編查詢） =====
+            <pre class="code-block" id="gas-code-block">// ===== 1. 雲端考生名單驗證 &amp; 考官調閱考卷清單 =====
 function doGet(e) {
   try {
+    var action = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.action) ? String(e.parameter.action).trim() : "";
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    // 考官後台調閱雲端考卷清單
+    if (action === "listSubmissions") {
+      var sheet = ss.getSheetByName("成績紀錄") || ss.getSheets()[0];
+      if (!sheet || sheet.getLastRow() &lt; 2) {
+        return jsonOut({ status: "ok", records: [] });
+      }
+      var lastRow = sheet.getLastRow();
+      var lastCol = Math.max(13, sheet.getLastColumn());
+      var vals = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
+      var records = [];
+      for (var r = vals.length - 1; r &gt;= 0; r--) {
+        var rowArr = vals[r];
+        if (!rowArr[1] &amp;&amp; !rowArr[2]) continue;
+        records.push({
+          row: r + 2,
+          time: rowArr[0] ? Utilities.formatDate(new Date(rowArr[0]), "Asia/Taipei", "yyyy/MM/dd HH:mm") : "",
+          name: String(rowArr[1] || ""),
+          empId: String(rowArr[2] || ""),
+          unit: String(rowArr[3] || ""),
+          mode: String(rowArr[4] || ""),
+          totalScore: Number(rowArr[5]) || 0,
+          objScore: Number(rowArr[6]) || 0,
+          subjScore: Number(rowArr[7]) || 0,
+          manualDelta: Number(rowArr[8]) || 0,
+          finalScore: Number(rowArr[9]) || 0,
+          duration: String(rowArr[10] || ""),
+          detailSummary: String(rowArr[11] || ""),
+          subjAnswersJson: String(rowArr[12] || "")
+        });
+      }
+      return jsonOut({ status: "ok", records: records });
+    }
+
+    // 正式考場考生員編驗證
     var empId = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.empId) ? String(e.parameter.empId).trim() : "";
     if (!empId) {
       return jsonOut({ status: "error", message: "請輸入員工編號。" });
     }
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
     var rosterSheet = ss.getSheetByName("考生名單");
     if (!rosterSheet) {
       return jsonOut({ status: "error", message: "雲端試算表尚未建立「考生名單」工作表，請通知監考官。" });
     }
     var rows = rosterSheet.getDataRange().getValues();
-    // 欄位順序：A欄=員編, B欄=姓名, C欄=單位, D欄(選填)=可考狀態（填「停用」或「已考」則禁止應考）
     for (var i = 1; i &lt; rows.length; i++) {
       var rowId = String(rows[i][0] || "").trim();
       if (rowId &amp;&amp; rowId.toLowerCase() === empId.toLowerCase()) {
@@ -853,7 +888,7 @@ function doGet(e) {
   }
 }
 
-// ===== 2. 正式測驗成績自動寫入雲端 =====
+// ===== 2. 正式測驗成績寫入 &amp; 考官人工閱卷回寫 =====
 function doPost(e) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
@@ -862,16 +897,43 @@ function doPost(e) {
       sheet.appendRow([
         "交卷時間", "應考人姓名", "員工編號", "單位/股別", "測驗模式",
         "系統總預評分", "客觀題得分", "主觀題系統預評分", "人工複核加/減分",
-        "最終核定總分", "耗時", "作答明細摘要"
+        "最終核定總分", "耗時", "作答明細摘要", "主觀題作答JSON"
       ]);
-      sheet.getRange(1, 1, 1, 12).setFontWeight("bold").setBackground("#1B365D").setFontColor("#FFFFFF");
+      sheet.getRange(1, 1, 1, 13).setFontWeight("bold").setBackground("#1B365D").setFontColor("#FFFFFF");
+    } else if (!sheet.getRange(1, 13).getValue()) {
+      sheet.getRange(1, 13).setValue("主觀題作答JSON").setFontWeight("bold").setBackground("#1B365D").setFontColor("#FFFFFF");
     }
+
     var data = JSON.parse(e.postData.contents);
+
+    // 考官後台人工閱卷回寫指定列
+    if (data.action === "updateGrade") {
+      var targetRow = Number(data.row);
+      if (!targetRow || targetRow &lt; 2 || targetRow &gt; sheet.getLastRow()) {
+        return jsonOut({ status: "error", message: "無效的試算表列號：" + targetRow });
+      }
+      var curMode = String(sheet.getRange(targetRow, 5).getValue() || "");
+      if (curMode.indexOf("已人工閱卷") === -1) {
+        sheet.getRange(targetRow, 5).setValue(curMode + "（已人工閱卷）");
+      }
+      sheet.getRange(targetRow, 9).setValue(Number(data.manualDelta) || 0);
+      sheet.getRange(targetRow, 10).setFormula("=F" + targetRow + "+I" + targetRow);
+      if (data.detailSummary) {
+        sheet.getRange(targetRow, 12).setValue(data.detailSummary);
+      }
+      if (data.subjAnswersJson) {
+        sheet.getRange(targetRow, 13).setValue(data.subjAnswersJson);
+      }
+      return jsonOut({ status: "ok", row: targetRow });
+    }
+
+    // 一般正式測驗交卷新增紀錄
     var row = sheet.getLastRow() + 1;
     sheet.appendRow([
       new Date(), data.name || "", data.empId || "", data.unit || "", data.mode || "",
       data.totalScore || 0, data.objScore || 0, data.subjScore || 0,
-      0, "=F" + row + "+I" + row, data.duration || "", data.detailSummary || ""
+      0, "=F" + row + "+I" + row, data.duration || "", data.detailSummary || "",
+      data.subjAnswersJson || ""
     ]);
     return jsonOut({ status: "ok", row: row });
   } catch (err) {
@@ -885,6 +947,20 @@ function jsonOut(obj) {
 }</pre>
           </div>
         </details>
+      </div>
+
+      <!-- 雲端考卷調閱與人工閱卷中心（考官專用） -->
+      <div class="card" id="cloud-grading-card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+          <h2 style="margin:0;">✍️ 雲端考卷調閱與人工閱卷中心（問答／申論題複核）</h2>
+          <button class="btn btn-primary btn-sm" id="btn-load-cloud-subs" onclick="loadCloudSubmissions()">🔄 載入雲端正式考卷清單</button>
+        </div>
+        <p style="font-size:13px; color:var(--muted); margin-top:0; margin-bottom:12px;">
+          監考官可隨時於此調閱 Google 試算表「<b>成績紀錄</b>」中所有已交卷之正式考卷，逐題檢視考生的<b>問答題／申論題</b>完整作答內容並進行人工核分，儲存後將自動更新雲端試算表的「人工複核加/減分」與「最終核定總分」。
+        </p>
+        <div id="cloud-grading-msg" style="font-size:13.2px; font-weight:700; margin-bottom:10px; min-height:20px;"></div>
+        <div id="cloud-submissions-table-wrap" style="overflow-x:auto;"></div>
+        <div id="cloud-paper-editor" style="display:none; margin-top:16px; border:2px solid var(--navy); border-radius:10px; padding:16px 18px; background:#F8FAFC;"></div>
       </div>
 
       <!-- 150 題庫檢索瀏覽（收納於考官介面內） -->
@@ -1449,7 +1525,7 @@ function exportConfiguredHtml() {
   setDisp("#pdf-viewer-wrap", "none");
   setDisp("#bank-viewer-wrap", "none");
   // 清空動態渲染與提示文字，避免匯出殘留狀態
-  ["#bank-list-container", "#diagram-gallery", "#cloud-pdf-grid", "#admin-save-msg", "#admin-pass-err", "#formal-pass-err", "#admin-sync-banner"].forEach(sel => {
+  ["#bank-list-container", "#diagram-gallery", "#cloud-pdf-grid", "#admin-save-msg", "#admin-pass-err", "#formal-pass-err", "#admin-sync-banner", "#cloud-grading-msg", "#cloud-submissions-table-wrap", "#cloud-paper-editor"].forEach(sel => {
     const el = clone.querySelector(sel);
     if (el) el.innerHTML = "";
   });
@@ -2236,11 +2312,22 @@ async function uploadToGoogleSheets(isManualUpdate = false) {
     `[${it.id}:${it.earned}/${it.points}${it.subjEval ? '('+it.subjEval.pct+'%)' : ''}]`
   ).join(" ");
 
+  const subjList = lastResult.items
+    .filter(it => it.type === "問答題" || it.type === "申論題")
+    .map(it => ({
+      id: it.id, type: it.type, points: it.points, question: it.question,
+      userAns: it.userAnsDisplay,
+      origEarned: it.origEarned !== undefined ? it.origEarned : it.earned,
+      earned: it.earned, pct: it.subjEval ? it.subjEval.pct : 0,
+      explanation: it.explanation, manualNote: it.manualNote || ""
+    }));
+
   const payload = {
     name: lastResult.name, empId: lastResult.empId, unit: lastResult.unit,
     mode: lastResult.modeLabel + (isManualUpdate ? "（人工閱卷核定）" : ""), totalScore: lastResult.totalScore,
     objScore: lastResult.objScore, subjScore: lastResult.subjScore,
-    duration: lastResult.duration, detailSummary
+    duration: lastResult.duration, detailSummary,
+    subjAnswersJson: JSON.stringify(subjList)
   };
 
   try {
@@ -2258,6 +2345,237 @@ async function uploadToGoogleSheets(isManualUpdate = false) {
     banner.style.background = "var(--red-soft)";
     banner.style.color = "#991B1B";
     banner.textContent = "❌ 自動上傳失敗：" + err.message + "（請通知監考官檢查網路或 Google Apps Script 權限）";
+  }
+}
+
+// ==================== 考官後台：雲端考卷調閱與人工閱卷 ====================
+let cloudSubmissionsCache = [];
+let activeCloudPaper = null;
+
+async function loadCloudSubmissions() {
+  const url = (examConfig.gasUrl || "").trim();
+  const msgEl = document.getElementById("cloud-grading-msg");
+  const wrapEl = document.getElementById("cloud-submissions-table-wrap");
+  const editorEl = document.getElementById("cloud-paper-editor");
+  editorEl.style.display = "none";
+  if (!url) {
+    msgEl.style.color = "var(--red)";
+    msgEl.textContent = "⚠️ 尚未設定 Google Apps Script 雲端網址（請先於上方「4️⃣ Google Sheets 串接」填入 /exec 網址）。";
+    return;
+  }
+  const btn = document.getElementById("btn-load-cloud-subs");
+  btn.disabled = true;
+  btn.textContent = "⏳ 讀取中...";
+  msgEl.style.color = "var(--blue)";
+  msgEl.textContent = "⏳ 正在從 Google 試算表「成績紀錄」讀取考卷清單...";
+
+  try {
+    const sep = url.includes("?") ? "&" : "?";
+    const resp = await fetch(url + sep + "action=listSubmissions", { method: "GET" });
+    const data = await resp.json();
+    if (data.status !== "ok") {
+      msgEl.style.color = "var(--red)";
+      msgEl.textContent = "❌ 讀取失敗：" + (data.message || "請確認 Apps Script 已更新為最新版並重新部署（新版本）。");
+      return;
+    }
+    cloudSubmissionsCache = data.records || [];
+    if (cloudSubmissionsCache.length === 0) {
+      msgEl.style.color = "var(--muted)";
+      msgEl.textContent = "目前雲端「成績紀錄」尚無任何正式考卷。";
+      wrapEl.innerHTML = "";
+      return;
+    }
+    msgEl.style.color = "var(--green)";
+    msgEl.textContent = `✅ 已載入 ${cloudSubmissionsCache.length} 份雲端正式考卷，點擊右側「✍️ 調閱批改」即可進行問答／申論題人工閱卷。`;
+
+    let rowsHtml = cloudSubmissionsCache.map((rec, i) => {
+      const reviewed = rec.mode.includes("已人工閱卷") || rec.manualDelta !== 0;
+      const badge = reviewed
+        ? '<span class="badge b-green">已閱卷</span>'
+        : '<span class="badge b-amber">待閱卷</span>';
+      const deltaStr = rec.manualDelta > 0 ? `+${rec.manualDelta}` : `${rec.manualDelta}`;
+      return `
+        <tr>
+          <td>${rec.row}</td>
+          <td style="white-space:nowrap;">${escapeHtml(rec.time)}</td>
+          <td><b>${escapeHtml(rec.name)}</b><br><small style="color:var(--muted);">${escapeHtml(rec.empId)}</small></td>
+          <td>${escapeHtml(rec.unit)}</td>
+          <td>${escapeHtml(rec.mode)} ${badge}</td>
+          <td>${rec.objScore}</td>
+          <td>${rec.subjScore}</td>
+          <td style="font-weight:700; color:${rec.manualDelta >= 0 ? 'var(--green)' : 'var(--red)'};">${deltaStr}</td>
+          <td style="font-weight:800; color:var(--navy); font-size:14.5px;">${rec.finalScore}</td>
+          <td><button class="btn btn-primary btn-sm" onclick="openCloudPaper(${i})">✍️ 調閱批改</button></td>
+        </tr>`;
+    }).join("");
+
+    wrapEl.innerHTML = `
+      <table class="study-table" style="font-size:13px; margin-top:4px;">
+        <thead>
+          <tr>
+            <th>列號</th><th>交卷時間</th><th>應考人／員編</th><th>單位</th><th>模式／狀態</th>
+            <th>客觀題</th><th>主觀預評</th><th>人工加減</th><th>最終核定</th><th>操作</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>`;
+  } catch (err) {
+    msgEl.style.color = "var(--red)";
+    msgEl.textContent = "⚠️ 無法連線至雲端試算表，請確認 Apps Script 已更新最新版 Code.gs 並以「新版本」重新部署（誰可以存取：所有人）。";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🔄 載入雲端正式考卷清單";
+  }
+}
+
+function openCloudPaper(cacheIdx) {
+  const rec = cloudSubmissionsCache[cacheIdx];
+  if (!rec) return;
+  let subjItems = [];
+  if (rec.subjAnswersJson) {
+    try { subjItems = JSON.parse(rec.subjAnswersJson); } catch (e) { subjItems = []; }
+  }
+  activeCloudPaper = { rec, subjItems };
+  const editorEl = document.getElementById("cloud-paper-editor");
+  editorEl.style.display = "block";
+
+  let bodyHtml = "";
+  if (subjItems.length > 0) {
+    bodyHtml = subjItems.map((it, idx) => `
+      <div class="q-card" style="margin-bottom:12px;">
+        <div class="q-header">
+          <div>
+            <span class="badge b-navy">${escapeHtml(it.id)}</span>
+            <span class="badge b-blue">${escapeHtml(it.type)}</span>
+            <span class="badge b-gray">配分：${it.points} 分</span>
+            <span class="badge b-amber">系統預評：${it.origEarned} 分（命中率 ${it.pct || 0}%）</span>
+          </div>
+        </div>
+        <div class="q-title" style="font-size:14.5px;">${escapeHtml(it.question)}</div>
+        <div style="background:#FFFBEB; border:1px solid #FCD34D; border-radius:8px; padding:10px 12px; margin-bottom:10px; font-size:13.8px;">
+          <b>📝 考生作答內容：</b><br><span style="white-space:pre-line;">${escapeHtml(it.userAns || "（未作答）")}</span>
+        </div>
+        <details style="margin-bottom:10px;">
+          <summary style="cursor:pointer; font-size:13px; font-weight:700; color:var(--blue);">📖 展開查看標準解析／評分要點</summary>
+          <div style="margin-top:6px; padding:8px 12px; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:6px; font-size:13px; white-space:pre-line;">${escapeHtml(it.explanation || "")}</div>
+        </details>
+        <div style="display:flex; flex-wrap:wrap; align-items:center; gap:12px; background:#EFF6FF; padding:10px 12px; border-radius:8px; border:1px solid #93C5FD;">
+          <div style="display:flex; align-items:center; gap:6px;">
+            <label style="margin:0; white-space:nowrap;">✍️ 考官核定分數：</label>
+            <input type="number" id="cp-score-${idx}" min="0" max="${it.points}" step="0.5" value="${it.earned}" style="width:90px; font-weight:800; text-align:center;" oninput="recalcCloudPaper()">
+            <span style="font-size:13px; color:var(--muted);">/ ${it.points} 分</span>
+          </div>
+          <div style="flex:1; min-width:200px; display:flex; align-items:center; gap:6px;">
+            <label style="margin:0; white-space:nowrap;">評語：</label>
+            <input type="text" id="cp-note-${idx}" value="${escapeHtml(it.manualNote || "")}" placeholder="選填：輸入閱卷評語或扣分說明">
+          </div>
+        </div>
+      </div>`).join("");
+  } else {
+    bodyHtml = `
+      <div style="background:#FFFBEB; border:1px solid #FCD34D; border-radius:8px; padding:12px 14px; margin-bottom:12px; font-size:13.5px;">
+        <b>ℹ️ 此份考卷為舊版格式（尚未儲存問答／申論完整作答文字）</b><br>
+        作答明細摘要：<code>${escapeHtml(rec.detailSummary || "無")}</code><br><br>
+        <div style="display:flex; align-items:center; gap:8px;">
+          <label style="margin:0;">直接調整「人工複核加／減分」：</label>
+          <input type="number" id="cp-fallback-delta" step="0.5" value="${rec.manualDelta || 0}" style="width:100px; font-weight:800; text-align:center;" oninput="recalcCloudPaper()">
+          <span>分（正數為加分、負數為扣分）</span>
+        </div>
+      </div>`;
+  }
+
+  editorEl.innerHTML = `
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:12px; border-bottom:1px solid #CBD5E1; padding-bottom:10px;">
+      <div>
+        <div style="font-size:16px; font-weight:800; color:var(--navy);">📋 正在批改：${escapeHtml(rec.name)}（員編：${escapeHtml(rec.empId)}｜${escapeHtml(rec.unit)}）</div>
+        <div style="font-size:12.8px; color:var(--muted);">試算表第 ${rec.row} 列｜交卷時間：${escapeHtml(rec.time)}｜客觀題：${rec.objScore} 分｜原主觀預評：${rec.subjScore} 分</div>
+      </div>
+      <button class="btn btn-outline btn-sm" onclick="document.getElementById('cloud-paper-editor').style.display='none'">✕ 關閉考卷</button>
+    </div>
+    ${bodyHtml}
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; background:#fff; border:1.5px solid var(--navy); border-radius:8px; padding:12px 16px; margin-top:12px;">
+      <div id="cp-live-summary" style="font-size:14px; font-weight:800; color:var(--navy);"></div>
+      <button class="btn btn-green" id="btn-save-cloud-paper" onclick="saveCloudPaperGrade()">✅ 儲存人工閱卷並回寫雲端試算表</button>
+    </div>`;
+
+  recalcCloudPaper();
+  editorEl.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function recalcCloudPaper() {
+  if (!activeCloudPaper) return;
+  const { rec, subjItems } = activeCloudPaper;
+  let delta = 0;
+  let newSubjTotal = rec.subjScore;
+  if (subjItems.length > 0) {
+    let origSum = 0, newSum = 0;
+    subjItems.forEach((it, idx) => {
+      const inp = document.getElementById("cp-score-" + idx);
+      let val = inp ? Number(inp.value) : it.earned;
+      if (isNaN(val)) val = 0;
+      val = Math.min(it.points, Math.max(0, val));
+      origSum += Number(it.origEarned) || 0;
+      newSum += val;
+    });
+    newSubjTotal = Math.round(newSum * 10) / 10;
+    delta = Math.round((newSum - origSum) * 10) / 10;
+  } else {
+    const fb = document.getElementById("cp-fallback-delta");
+    delta = fb ? (Math.round((Number(fb.value) || 0) * 10) / 10) : 0;
+    newSubjTotal = Math.round((rec.subjScore + delta) * 10) / 10;
+  }
+  const finalTotal = Math.round((rec.totalScore + delta) * 10) / 10;
+  const deltaSign = delta >= 0 ? `+${delta}` : `${delta}`;
+  const sumEl = document.getElementById("cp-live-summary");
+  if (sumEl) {
+    sumEl.innerHTML = `客觀題 ${rec.objScore} ＋ 主觀核定 ${newSubjTotal} ＝ <span style="color:var(--green); font-size:17px;">最終核定總分 ${finalTotal} 分</span>（人工加減：${deltaSign} 分）`;
+  }
+  return { delta, newSubjTotal, finalTotal };
+}
+
+async function saveCloudPaperGrade() {
+  if (!activeCloudPaper) return;
+  const url = (examConfig.gasUrl || "").trim();
+  const { rec, subjItems } = activeCloudPaper;
+  const { delta, finalTotal } = recalcCloudPaper();
+
+  if (subjItems.length > 0) {
+    subjItems.forEach((it, idx) => {
+      const inp = document.getElementById("cp-score-" + idx);
+      const noteInp = document.getElementById("cp-note-" + idx);
+      if (inp) it.earned = Math.round(Math.min(it.points, Math.max(0, Number(inp.value) || 0)) * 10) / 10;
+      if (noteInp) it.manualNote = noteInp.value.trim();
+    });
+  }
+
+  const btn = document.getElementById("btn-save-cloud-paper");
+  btn.disabled = true;
+  btn.textContent = "⏳ 正在寫回雲端...";
+  const msgEl = document.getElementById("cloud-grading-msg");
+
+  const payload = {
+    action: "updateGrade",
+    row: rec.row,
+    manualDelta: delta,
+    subjAnswersJson: subjItems.length > 0 ? JSON.stringify(subjItems) : rec.subjAnswersJson
+  };
+
+  try {
+    await fetch(url, {
+      method: "POST", mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify(payload)
+    });
+    msgEl.style.color = "var(--green)";
+    msgEl.textContent = `✅ 已將 ${rec.name}（第 ${rec.row} 列）之人工閱卷結果寫回雲端！最終核定總分：${finalTotal} 分。`;
+    document.getElementById("cloud-paper-editor").style.display = "none";
+    setTimeout(() => loadCloudSubmissions(), 1200);
+  } catch (err) {
+    msgEl.style.color = "var(--red)";
+    msgEl.textContent = "⚠️ 寫回雲端失敗，請檢查網路連線或 Apps Script 部署狀態。";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "✅ 儲存人工閱卷並回寫雲端試算表";
   }
 }
 
