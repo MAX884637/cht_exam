@@ -1,6 +1,605 @@
 <!DOCTYPE html>
-<html lang="zh-Hant">
-<head>
+<html lang="zh-Hant"><style>.app-crx-show-flight-price-compare {
+  width: 320px;
+  overflow: hidden;
+  position: fixed;
+  border-radius: 8px;
+  right: 20px;
+  top: 20px;
+  background: #fff;
+  z-index: 999;
+  box-shadow: 0px 8px 16px 0px rgba(69, 88, 115, 0.12);
+  color: #8592a6;
+  font-size: 14px;
+  font-weight: normal;
+  letter-spacing: 0px;
+  font-family: system-ui;
+  text-align: left;
+}
+.app-crx-show-flight-price-compare .flex,
+.app-crx-show-flight-price-compare .flex-column,
+.app-crx-show-flight-price-compare .v-center,
+.app-crx-show-flight-price-compare .h-center,
+.app-crx-show-flight-price-compare .flex-column-center,
+.app-crx-show-flight-price-compare .flex-center {
+  display: -webkit-flex;
+  display: flex;
+}
+.app-crx-show-flight-price-compare .flex1 {
+  flex: 1 1 auto;
+}
+.app-crx-show-flight-price-compare .h-flex-center,
+.app-crx-show-flight-price-compare .h-center,
+.app-crx-show-flight-price-compare .flex-column-center,
+.app-crx-show-flight-price-compare .flex-center {
+  -webkit-justify-content: center;
+  justify-content: center;
+}
+.app-crx-show-flight-price-compare .v-flex-center,
+.app-crx-show-flight-price-compare .v-center,
+.app-crx-show-flight-price-compare .flex-center {
+  -webkit-align-items: center;
+  align-items: center;
+}
+.app-crx-show-flight-price-compare .flex-between {
+  justify-content: space-between;
+}
+.app-crx-show-flight-price-compare .flex-column {
+  flex-direction: column;
+}
+.app-crx-show-flight-price-compare .flex-column-center {
+  flex-direction: column;
+}
+.app-crx-show-flight-price-compare .ml-4 {
+  margin-left: 4px;
+}
+.app-crx-show-flight-price-compare .mr-4 {
+  margin-right: 4px;
+}
+.app-crx-show-flight-price-compare .mr-16 {
+  margin-right: 16px;
+}
+.app-crx-show-flight-price-compare .ft-12 {
+  font-size: 12px;
+  line-height: 18px;
+}
+.app-crx-show-flight-price-compare .align-center {
+  align-items: center;
+}
+.app-crx-show-flight-price-compare .justify-around {
+  justify-content: space-around;
+}
+.app-crx-show-flight-price-compare .flex-wrap {
+  flex-wrap: wrap;
+}
+.app-crx-show-flight-price-compare .color-black {
+  color: #0f294d;
+}
+.app-crx-show-flight-price-compare .color-cyan {
+  color: #06aebd;
+}
+.app-crx-show-flight-price-compare .flex {
+  display: flex;
+}
+.app-crx-show-flight-price-compare .color-tertiaryBlack {
+  color: #8592a6;
+}
+.app-crx-show-flight-price-compare .color-brandBlue {
+  color: #3264ff;
+}
+.app-crx-show-flight-price-compare .f-bold {
+  font-weight: bold;
+}
+.app-crx-show-flight-price-compare .mt-4 {
+  margin-top: 4px;
+}
+.app-crx-show-flight-price-compare .mb-4 {
+  margin-bottom: 4px;
+}
+.app-crx-show-flight-price-compare .f-12 {
+  font-size: 12px;
+}
+.app-crx-show-flight-price-compare .divider {
+  width: 100%;
+  height: 1px;
+  background-color: #dadfe6;
+  transform: scaleY(0.5);
+}
+.app-crx-show-flight-price-compare .mh-8 {
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+.app-crx-show-flight-price-compare .mh-16 {
+  margin-top: 16px;
+  margin-bottom: 16px;
+}
+.app-crx-show-flight-price-compare .mt-8 {
+  margin-top: 8px;
+}
+.app-crx-show-flight-price-compare .mt-16 {
+  margin-top: 16px;
+}
+.app-crx-show-flight-price-compare .mb-8 {
+  margin-bottom: 8px;
+}
+.app-crx-show-flight-price-compare .header-wrapper {
+  display: flex;
+  align-items: center;
+  margin: 16px 16px 0;
+}
+.app-crx-show-flight-price-compare .header-wrapper.bold {
+  justify-content: flex-start;
+}
+.app-crx-show-flight-price-compare .header-wrapper.bold .header-text {
+  font-size: 16px;
+}
+.app-crx-show-flight-price-compare .header-wrapper .header-icon {
+  width: 44px;
+  height: 44px;
+}
+.app-crx-show-flight-price-compare .header-wrapper .header-icon .img {
+  transform: scale(0.5, 0.5);
+  max-width: 100%;
+  border-radius: 50%;
+}
+.app-crx-show-flight-price-compare .header-wrapper .header-text {
+  color: #3264ff;
+  font-size: 14px;
+  text-align: center;
+  font-weight: bold;
+  height: 22px;
+  letter-spacing: 0px;
+  line-height: 22px;
+}
+.app-crx-show-flight-price-compare .header-wrapper .header-close {
+  cursor: pointer;
+  position: absolute;
+  right: 6px;
+  top: 6px;
+}
+.app-crx-show-flight-price-compare .header-wrapper .header-close span {
+  text-align: center;
+  color: #ced2d9;
+  font-size: 22px;
+}
+.app-crx-show-flight-price-compare .header-wrapper .header-close path {
+  fill: #8592a6;
+}
+.app-crx-show-flight-price-compare .flex {
+  display: flex;
+}
+.app-crx-show-flight-price-compare .color-tertiaryBlack {
+  color: #8592a6;
+}
+.app-crx-show-flight-price-compare .color-brandBlue {
+  color: #3264ff;
+}
+.app-crx-show-flight-price-compare .f-bold {
+  font-weight: bold;
+}
+.app-crx-show-flight-price-compare .mt-4 {
+  margin-top: 4px;
+}
+.app-crx-show-flight-price-compare .mb-4 {
+  margin-bottom: 4px;
+}
+.app-crx-show-flight-price-compare .f-12 {
+  font-size: 12px;
+}
+.app-crx-show-flight-price-compare .divider {
+  width: 100%;
+  height: 1px;
+  background-color: #dadfe6;
+  transform: scaleY(0.5);
+}
+.app-crx-show-flight-price-compare .mh-8 {
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+.app-crx-show-flight-price-compare .mh-16 {
+  margin-top: 16px;
+  margin-bottom: 16px;
+}
+.app-crx-show-flight-price-compare .mt-8 {
+  margin-top: 8px;
+}
+.app-crx-show-flight-price-compare .mt-16 {
+  margin-top: 16px;
+}
+.app-crx-show-flight-price-compare .mb-8 {
+  margin-bottom: 8px;
+}
+.app-crx-show-flight-price-compare .flightdetail-wrapper {
+  border-radius: 0px 0px 4px 4px;
+}
+.app-crx-show-flight-price-compare .tags {
+  display: flex;
+  font-size: 12px;
+}
+.app-crx-show-flight-price-compare .tags .flight-tag {
+  background-color: rgba(50, 100, 255, 0.08);
+  color: #3264ff;
+  padding: 4px;
+  flex: 1;
+  text-align: center;
+  font-weight: bold;
+  letter-spacing: 0px;
+  line-height: 18px;
+  border-radius: 4px 4px 0px 0px;
+}
+.app-crx-show-flight-price-compare .tags .compare-tag {
+  padding: 2px 4px;
+  background: rgba(50, 100, 255, 0.08);
+  color: #3264ff;
+  border-radius: 1px;
+}
+.app-crx-show-flight-price-compare .flightdetail {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+.app-crx-show-flight-price-compare .flightdetail .from-wrapper .date,
+.app-crx-show-flight-price-compare .flightdetail .to-wrapper .date {
+  margin-bottom: 4px;
+}
+.app-crx-show-flight-price-compare .flightdetail .from-wrapper .time,
+.app-crx-show-flight-price-compare .flightdetail .to-wrapper .time {
+  color: #0f294d;
+  font-weight: 700;
+  font-size: 16px;
+  margin-bottom: 4px;
+}
+.app-crx-show-flight-price-compare .flightdetail .to-wrapper {
+  text-align: right;
+}
+.app-crx-show-flight-price-compare .flightdetail-wrapper {
+  background-color: #f5f7fa;
+  padding: 8px;
+}
+.app-crx-show-flight-price-compare .flightdetail-wrapper .airplane-icon-wrapper .airline-dashed {
+  width: 80px;
+  height: 2px;
+  background-color: #dadfe6;
+  position: relative;
+}
+.app-crx-show-flight-price-compare .flightdetail-wrapper .airplane-icon-wrapper .airline-dashed::before,
+.app-crx-show-flight-price-compare .flightdetail-wrapper .airplane-icon-wrapper .airline-dashed::after {
+  content: '';
+  display: block;
+  width: 4px;
+  height: 4px;
+  position: absolute;
+  top: -1px;
+  background-color: #dadfe6;
+}
+.app-crx-show-flight-price-compare .flightdetail-wrapper .airplane-icon-wrapper .airline-dashed::before {
+  left: 0;
+}
+.app-crx-show-flight-price-compare .flightdetail-wrapper .airplane-icon-wrapper .airline-dashed::after {
+  right: 0;
+}
+.app-crx-show-flight-price-compare .flightdetail-wrapper .airplane-icon-wrapper img {
+  height: 32px;
+  width: 32px;
+}
+.app-crx-show-flight-price-compare .flightdetail-wrapper .passangerInfo {
+  margin-top: 8px;
+}
+.app-crx-show-flight-price-compare .flightdetail-wrapper .passangerInfo path {
+  fill: #06aebd !important;
+}
+.app-crx-show-flight-price-compare .flex {
+  display: flex;
+}
+.app-crx-show-flight-price-compare .color-tertiaryBlack {
+  color: #8592a6;
+}
+.app-crx-show-flight-price-compare .color-brandBlue {
+  color: #3264ff;
+}
+.app-crx-show-flight-price-compare .f-bold {
+  font-weight: bold;
+}
+.app-crx-show-flight-price-compare .mt-4 {
+  margin-top: 4px;
+}
+.app-crx-show-flight-price-compare .mb-4 {
+  margin-bottom: 4px;
+}
+.app-crx-show-flight-price-compare .f-12 {
+  font-size: 12px;
+}
+.app-crx-show-flight-price-compare .divider {
+  width: 100%;
+  height: 1px;
+  background-color: #dadfe6;
+  transform: scaleY(0.5);
+}
+.app-crx-show-flight-price-compare .mh-8 {
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+.app-crx-show-flight-price-compare .mh-16 {
+  margin-top: 16px;
+  margin-bottom: 16px;
+}
+.app-crx-show-flight-price-compare .mt-8 {
+  margin-top: 8px;
+}
+.app-crx-show-flight-price-compare .mt-16 {
+  margin-top: 16px;
+}
+.app-crx-show-flight-price-compare .mb-8 {
+  margin-bottom: 8px;
+}
+.app-crx-show-flight-price-compare .flightinfo-wrapper {
+  max-height: 50vh;
+  overflow: auto;
+}
+.app-crx-show-flight-price-compare .flightinfo-wrapper .compare-tag {
+  font-size: 14px;
+  color: #455873;
+  margin-top: 8px;
+}
+.app-crx-show-flight-price-compare .flightinfo-wrapper .compare-tag span {
+  color: #F94C86;
+  font-weight: bold;
+}
+.app-crx-show-flight-price-compare .flightinfo-wrapper .compare-tag.higher span {
+  color: #06aebd;
+}
+.app-crx-show-flight-price-compare .flex {
+  display: flex;
+}
+.app-crx-show-flight-price-compare .color-tertiaryBlack {
+  color: #8592a6;
+}
+.app-crx-show-flight-price-compare .color-brandBlue {
+  color: #3264ff;
+}
+.app-crx-show-flight-price-compare .f-bold {
+  font-weight: bold;
+}
+.app-crx-show-flight-price-compare .mt-4 {
+  margin-top: 4px;
+}
+.app-crx-show-flight-price-compare .mb-4 {
+  margin-bottom: 4px;
+}
+.app-crx-show-flight-price-compare .f-12 {
+  font-size: 12px;
+}
+.app-crx-show-flight-price-compare .divider {
+  width: 100%;
+  height: 1px;
+  background-color: #dadfe6;
+  transform: scaleY(0.5);
+}
+.app-crx-show-flight-price-compare .mh-8 {
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+.app-crx-show-flight-price-compare .mh-16 {
+  margin-top: 16px;
+  margin-bottom: 16px;
+}
+.app-crx-show-flight-price-compare .mt-8 {
+  margin-top: 8px;
+}
+.app-crx-show-flight-price-compare .mt-16 {
+  margin-top: 16px;
+}
+.app-crx-show-flight-price-compare .mb-8 {
+  margin-bottom: 8px;
+}
+.app-crx-show-flight-price-compare .compare-wrapper {
+  margin: 0 16px 8px;
+}
+.app-crx-show-flight-price-compare .compare-wrapper .book-btn {
+  background: #3264ff;
+  border-radius: 2px;
+  height: 38px;
+  width: 100%;
+  cursor: pointer;
+  border: none;
+  outline: none;
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0px;
+  text-align: center;
+}
+.app-crx-show-flight-price-compare .compare-wrapper .book-btn:hover {
+  background-color: #2D5AE5;
+}
+.app-crx-show-flight-price-compare .flex {
+  display: flex;
+}
+.app-crx-show-flight-price-compare .color-tertiaryBlack {
+  color: #8592a6;
+}
+.app-crx-show-flight-price-compare .color-brandBlue {
+  color: #3264ff;
+}
+.app-crx-show-flight-price-compare .f-bold {
+  font-weight: bold;
+}
+.app-crx-show-flight-price-compare .mt-4 {
+  margin-top: 4px;
+}
+.app-crx-show-flight-price-compare .mb-4 {
+  margin-bottom: 4px;
+}
+.app-crx-show-flight-price-compare .f-12 {
+  font-size: 12px;
+}
+.app-crx-show-flight-price-compare .divider {
+  width: 100%;
+  height: 1px;
+  background-color: #dadfe6;
+  transform: scaleY(0.5);
+}
+.app-crx-show-flight-price-compare .mh-8 {
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+.app-crx-show-flight-price-compare .mh-16 {
+  margin-top: 16px;
+  margin-bottom: 16px;
+}
+.app-crx-show-flight-price-compare .mt-8 {
+  margin-top: 8px;
+}
+.app-crx-show-flight-price-compare .mt-16 {
+  margin-top: 16px;
+}
+.app-crx-show-flight-price-compare .mb-8 {
+  margin-bottom: 8px;
+}
+.m-chromePluginV2__content-leftimg {
+  width: 66px;
+  height: 16px;
+  background-size: cover;
+}
+.m-chromePluginV2__content-leftimg-wrapper {
+  width: 66px;
+  height: 16px;
+}
+.m-chromePluginV2__price-item {
+  justify-content: flex-end;
+  flex: 1;
+  text-align: center;
+}
+.m-chromePluginV2__price-text {
+  word-break: break-all;
+  width: 100%;
+}
+.m-chromePluginV2__price-otherbar,
+.m-chromePluginV2__price-tripbar,
+.m-chromePluginV2__price-tripbar-loading {
+  width: 32px;
+  border-radius: 4px 4px 0 0;
+}
+.m-chromePluginV2__price-otherbar {
+  height: 60px;
+  background: rgba(50, 100, 255, 0.32);
+}
+.m-chromePluginV2__price-tripbar {
+  height: 40px;
+  background: #3264ff;
+}
+.m-chromePluginV2__price-tripbar-loading {
+  height: 60px;
+  background: #3264ff;
+}
+.app-crx-show-flight-price-compare .loading-wrapper .loading-text {
+  padding: 0 16px 16px;
+}
+.app-crx-show-flight-price-compare .loading-wrapper .header-icon {
+  width: 16px;
+  height: 16px;
+}
+.app-crx-show-flight-price-compare .loading-wrapper .header-icon path {
+  fill: #3264FF !important;
+}
+.app-crx-show-flight-price-compare .loading-wrapper .loading-loadgif {
+  display: flex;
+  flex-direction: column;
+  margin-left: 4px;
+  justify-content: center;
+  align-items: center;
+}
+.app-crx-show-flight-price-compare .noflight-wrapper .noflight-text {
+  margin-top: 4px;
+  overflow: hidden;
+  color: #455873;
+  font-size: 13px;
+  font-weight: normal;
+  letter-spacing: 0px;
+  line-height: 18px;
+  width: 288px;
+  margin: 0 16px 16px 16px;
+}
+.app-crx-show-flight-price-compare .flex {
+  display: flex;
+}
+.app-crx-show-flight-price-compare .color-tertiaryBlack {
+  color: #8592a6;
+}
+.app-crx-show-flight-price-compare .color-brandBlue {
+  color: #3264ff;
+}
+.app-crx-show-flight-price-compare .f-bold {
+  font-weight: bold;
+}
+.app-crx-show-flight-price-compare .mt-4 {
+  margin-top: 4px;
+}
+.app-crx-show-flight-price-compare .mb-4 {
+  margin-bottom: 4px;
+}
+.app-crx-show-flight-price-compare .f-12 {
+  font-size: 12px;
+}
+.app-crx-show-flight-price-compare .divider {
+  width: 100%;
+  height: 1px;
+  background-color: #dadfe6;
+  transform: scaleY(0.5);
+}
+.app-crx-show-flight-price-compare .mh-8 {
+  margin-top: 8px;
+  margin-bottom: 8px;
+}
+.app-crx-show-flight-price-compare .mh-16 {
+  margin-top: 16px;
+  margin-bottom: 16px;
+}
+.app-crx-show-flight-price-compare .mt-8 {
+  margin-top: 8px;
+}
+.app-crx-show-flight-price-compare .mt-16 {
+  margin-top: 16px;
+}
+.app-crx-show-flight-price-compare .mb-8 {
+  margin-bottom: 8px;
+}
+.app-crx-show-flight-price-compare .welcome-inject-wrapper {
+  color: #fff;
+  background: #3264ff;
+}
+.app-crx-show-flight-price-compare .welcome-inject-wrapper .header-wrapper {
+  color: #fff;
+  background: #3264ff;
+}
+.app-crx-show-flight-price-compare .welcome-inject-wrapper .header-wrapper .header-icon .img {
+  display: none;
+}
+.app-crx-show-flight-price-compare .welcome-inject-wrapper .header-wrapper .header-text {
+  color: #fff;
+}
+.app-crx-show-flight-price-compare .welcome-inject-wrapper .header-wrapper .header-close span {
+  color: #fff;
+}
+.app-crx-show-flight-price-compare .welcome-inject-wrapper .content-1 {
+  margin: 16px 16px 8px 16px;
+}
+.app-crx-show-flight-price-compare .welcome-inject-wrapper .content-2 {
+  margin: 0 16px 8px 16px;
+}
+.app-crx-show-flight-price-compare .welcome-inject-wrapper .content-2 span {
+  text-decoration: underline;
+}
+.app-crx-show-flight-price-compare .welcome-inject-wrapper .trip-com-wrapper {
+  display: flex;
+  justify-content: flex-end;
+  padding: 0 24px 16px 24px;
+}
+.app-crx-show-flight-price-compare .welcome-inject-wrapper .trip-com-wrapper .trip-com-logo {
+  height: 18px;
+  width: 73px;
+}
+</style><div id="save-fly-plugin-inject-element"></div><head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>中華電信｜現場查修人員寬頻維運線上測驗系統</title>
@@ -420,12 +1019,12 @@
       <div id="lec-A" class="lec-content">
         <h3>模組 A：FTTH 光纖原理、ONU 燈號與 LDM-F 迴路診斷</h3>
         <table class="study-table">
-          <tr><th>障礙類型</th><th>LDM-F 光損失特徵 (1310nm vs 1490nm)</th><th>誤碼 (BER) 與現場處置</th></tr>
+          <tbody><tr><th>障礙類型</th><th>LDM-F 光損失特徵 (1310nm vs 1490nm)</th><th>誤碼 (BER) 與現場處置</th></tr>
           <tr><td><b>光纖彎曲障礙</b></td><td>下行 (1490nm) 損失 <b>&gt;&gt;</b> 上行 (1310nm) 損失</td><td>長波長模場直徑大易逸散；用<b>紅光筆 (VFL)</b> 查收容處/束緊處溢出點並重新收容。</td></tr>
           <tr><td><b>接頭對準錯開/間隙</b></td><td>上行 (1310nm) 損失 <b>&gt;</b> 下行 (1490nm) 損失</td><td>短波長模場直徑窄耦合差；清潔端面、重插到底或剪斷重做組合式接頭 (FAC)。</td></tr>
           <tr><td><b>接頭光反射干擾</b></td><td>光損僅增 <b>0.3～1 dB</b>（難靠功率計察覺）</td><td>誤碼暴增！近 ONU 傷<b>上行誤碼</b>、近 OLT 傷<b>下行誤碼</b>；無塵清潔、重做接頭或改 SC/APC。</td></tr>
           <tr><td><b>流氓 ONU (Rogue)</b></td><td>OLT 接收光功率異常<b>過高</b>（能量累加）</td><td>同 PON Port 多戶高頻率 LOS、高上行誤碼；機房先 Lock，無效則現場光化箱二分法拔跳線定位。</td></tr>
-        </table>
+        </tbody></table>
         <div class="grid-2">
           <div>
             <b>Nokia ONU 面板關鍵燈號</b>
@@ -463,14 +1062,14 @@
       <div id="lec-C" class="lec-content" style="display:none;">
         <h3>模組 C：IP 網路障礙排除、雙工／MTU 與企業 E-Line VPN</h3>
         <table class="study-table">
-          <tr><th>常見障礙</th><th>指令 / 現象特徵</th><th>現場處置與解法</th></tr>
+          <tbody><tr><th>常見障礙</th><th>指令 / 現象特徵</th><th>現場處置與解法</th></tr>
           <tr><td><b>雙工不匹配</b></td><td>Link 亮但極慢；半雙工端大量 <code>Late Collision</code>、全雙工端大量 <code>CRC</code></td><td>對齊兩端速率與雙工（Auto/Auto）；1000M 掉包可先降 100M 測試。</td></tr>
           <tr><td><b>廣播風暴</b></td><td>LAN 燈極高頻狂閃、全區網癱瘓（無網管 Switch 形成 Loop）</td><td>拔除造成迴圈之網路線，建議更換支援 STP 之交換器。</td></tr>
           <tr><td><b>DNS Relay 異常</b></td><td><code>ping 168.95.1.1</code> 通，但網頁全打不開、<code>nslookup</code> 逾時</td><td>關閉分享器 DNS Relay 功能，或於電腦手動設 DNS（168.95.1.1 / 8.8.8.8）。</td></tr>
           <tr><td><b>ARP 病毒攻擊</b></td><td><code>arp -a</code> 出現多個不同 IP 指向同一個異常 MAC</td><td><code>arp -d</code> 清除並以 <code>arp -s</code> 靜態綁定閘道應急，隔離中毒主機；交換器啟用 DAI。</td></tr>
           <tr><td><b>VPN/FTP MTU 瓶頸</b></td><td>小檔正常大檔卡死；<code>ping -l 1472 -f</code> 回應「需要切割但已設 DF」</td><td>調降路由器或電腦介面 MTU（<code>netsh interface ipv4 set subinterface ... mtu=1400</code>）。</td></tr>
           <tr><td><b>E-Line 路由失效</b></td><td>CE-1 可 Ping 通 CE-2，但 OSPF(224.0.0.5)/RIPv2(224.0.0.9) 不通</td><td>部分 VDSL/VTU-R 過濾 L2 Multicast；更換設備或 CE 改用 Unicast <code>neighbor</code> 模式。</td></tr>
-        </table>
+        </tbody></table>
       </div>
 
       <div id="lec-D" class="lec-content" style="display:none;">
@@ -506,7 +1105,7 @@
         所有原始講義皆已同步至 Google 雲端硬碟。點選下方任一講義的「<b>線上閱讀</b>」即可直接在網頁內展開預覽，或點選「<b>另開新頁</b>」下載查閱。
       </p>
       <div class="pdf-grid" id="cloud-pdf-grid"></div>
-      <div class="pdf-viewer-wrap" id="pdf-viewer-wrap">
+      <div class="pdf-viewer-wrap" id="pdf-viewer-wrap" style="display: none;">
         <div class="pdf-viewer-bar">
           <span id="pdf-viewer-title">講義預覽</span>
           <div style="display:flex; gap:8px;">
@@ -603,14 +1202,12 @@
 
   <!-- ==================== TAB 3: 正式測驗考場（密碼鎖定） ==================== -->
   <section id="tab-formal" class="tab-panel">
-    <div id="formal-lock-view" class="lock-box">
+    <div id="formal-lock-view" class="lock-box" style="display: block;">
       <div class="lock-icon">🔒</div>
       <h2 style="justify-content:center; margin:0 0 6px;">正式測驗考場目前未開放</h2>
-      <p id="formal-lock-desc" style="font-size:13.8px; color:var(--muted); margin:0;">
-        正式測驗考場平時不開放。<br>請輸入您的<b>「員工編號」</b>作為開啟密碼，系統將自動核對雲端名單並帶出姓名與單位（平時練習請至「🎯 模擬考練習」）。
-      </p>
+      <p id="formal-lock-desc" style="font-size:13.8px; color:var(--muted); margin:0;">正式測驗考場平時不開放。<br>請輸入您的<b>「員工編號」</b>作為開啟密碼，系統將自動核對雲端名單並帶出姓名與單位（平時練習請至「🎯 模擬考練習」）。</p>
       <div class="lock-input-group">
-        <input type="password" id="formal-pass-input" placeholder="請輸入員工編號（開啟密碼）" onkeydown="if(event.key==='Enter') unlockFormalExam()">
+        <input type="password" id="formal-pass-input" placeholder="請輸入員工編號（作為開啟密碼）" onkeydown="if(event.key==='Enter') unlockFormalExam()">
         <button class="btn btn-primary" id="btn-formal-unlock" onclick="unlockFormalExam()" style="white-space:nowrap;">🔓 驗證員編並開啟考場</button>
       </div>
       <div class="lock-error" id="formal-pass-err"></div>
@@ -639,7 +1236,11 @@
 
       <div class="blueprint-box">
         <div style="font-weight:800; color:var(--navy); font-size:14.5px; margin-bottom:6px;">📋 本次正式測驗命題規格（由考官統一設定）</div>
-        <div id="formal-blueprint-summary" style="font-size:13.5px; color:#334155;"></div>
+        <div id="formal-blueprint-summary" style="font-size:13.5px; color:#334155;">
+    • <b>難度課綱</b>：<span class="badge b-amber">中級</span>　｜　<b>總題數</b>：32 題　｜　<b>滿分</b>：100 分　｜　<b>限時</b>：60 分鐘<br>
+    • <b>題型配比</b>：是非 10題(×2)、單選 10題(×2)、複選 5題(×2)、問答 4題(×5)、申論 3題(×10)<br>
+    • <b>給分規則</b>：問答／申論採關鍵概念比例部份給分；複選固定全對給分
+  </div>
       </div>
 
       <button class="btn btn-green" onclick="startFormalExam()" style="font-size:16px; padding:13px 28px;">🚀 確認資料並開始正式測驗</button>
@@ -722,7 +1323,7 @@
 
   <!-- ==================== TAB 5: 考官設定介面 ==================== -->
   <section id="tab-admin" class="tab-panel">
-    <div id="admin-lock-view" class="lock-box">
+    <div id="admin-lock-view" class="lock-box" style="display: block;">
       <div class="lock-icon admin">🛡️</div>
       <h2 style="justify-content:center; margin:0 0 6px;">考官設定介面登入</h2>
       <p style="font-size:13.8px; color:var(--muted); margin:0;">
@@ -735,7 +1336,7 @@
       <div class="lock-error" id="admin-pass-err"></div>
     </div>
 
-    <div id="admin-panel-view" style="display:none;">
+    <div id="admin-panel-view" style="display: none;">
       <div class="card">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
           <h2 style="margin:0;">⚙️ 考官設定介面（密碼與正式測驗命題控制）</h2>
@@ -819,44 +1420,44 @@
           <tbody>
             <tr>
               <td><b>是非題</b></td>
-              <td id="lim-tf">-</td>
-              <td><input type="number" id="cnt-tf" min="0" oninput="recalcAdminBlueprint()"></td>
+              <td id="lim-tf">上限 14 題</td>
+              <td><input type="number" id="cnt-tf" min="0" oninput="recalcAdminBlueprint()" max="14"></td>
               <td><input type="number" id="pts-tf" min="0" step="0.5" oninput="recalcAdminBlueprint()"></td>
-              <td id="sub-tf">0</td>
+              <td id="sub-tf">20 分</td>
             </tr>
             <tr>
               <td><b>單選題</b></td>
-              <td id="lim-sc">-</td>
-              <td><input type="number" id="cnt-sc" min="0" oninput="recalcAdminBlueprint()"></td>
+              <td id="lim-sc">上限 13 題</td>
+              <td><input type="number" id="cnt-sc" min="0" oninput="recalcAdminBlueprint()" max="13"></td>
               <td><input type="number" id="pts-sc" min="0" step="0.5" oninput="recalcAdminBlueprint()"></td>
-              <td id="sub-sc">0</td>
+              <td id="sub-sc">20 分</td>
             </tr>
             <tr>
               <td><b>複選題（固定全對給分）</b></td>
-              <td id="lim-mc">-</td>
-              <td><input type="number" id="cnt-mc" min="0" oninput="recalcAdminBlueprint()"></td>
+              <td id="lim-mc">上限 7 題</td>
+              <td><input type="number" id="cnt-mc" min="0" oninput="recalcAdminBlueprint()" max="7"></td>
               <td><input type="number" id="pts-mc" min="0" step="0.5" oninput="recalcAdminBlueprint()"></td>
-              <td id="sub-mc">0</td>
+              <td id="sub-mc">10 分</td>
             </tr>
             <tr>
               <td><b>問答題（支援部份給分）</b></td>
-              <td id="lim-qa">-</td>
-              <td><input type="number" id="cnt-qa" min="0" oninput="recalcAdminBlueprint()"></td>
+              <td id="lim-qa">上限 13 題</td>
+              <td><input type="number" id="cnt-qa" min="0" oninput="recalcAdminBlueprint()" max="13"></td>
               <td><input type="number" id="pts-qa" min="0" step="0.5" oninput="recalcAdminBlueprint()"></td>
-              <td id="sub-qa">0</td>
+              <td id="sub-qa">20 分</td>
             </tr>
             <tr>
               <td><b>申論題（支援部份給分）</b></td>
-              <td id="lim-es">-</td>
-              <td><input type="number" id="cnt-es" min="0" oninput="recalcAdminBlueprint()"></td>
+              <td id="lim-es">上限 3 題</td>
+              <td><input type="number" id="cnt-es" min="0" oninput="recalcAdminBlueprint()" max="3"></td>
               <td><input type="number" id="pts-es" min="0" step="0.5" oninput="recalcAdminBlueprint()"></td>
-              <td id="sub-es">0</td>
+              <td id="sub-es">30 分</td>
             </tr>
             <tr style="background:#EBF4FF; font-weight:800; color:var(--navy);">
               <td colspan="2">合計</td>
-              <td id="tot-cnt">0 題</td>
+              <td id="tot-cnt">32 題</td>
               <td>—</td>
-              <td id="tot-pts">0 分</td>
+              <td id="tot-pts">100 分</td>
             </tr>
           </tbody>
         </table>
@@ -1169,7 +1770,9 @@ function jsonOut(obj) {
             <details style="margin-top:10px;">
               <summary style="cursor:pointer; font-size:13px; font-weight:700; color:var(--blue);">📥 展開：批次貼上匯入多位考生（支援從 Excel 直接複製貼上）</summary>
               <div style="margin-top:8px;">
-                <textarea id="batch-roster-text" placeholder="每行一位，可用逗號或 Tab 分隔（格式：員工編號,姓名,單位）：&#10;123456,王小明,明誠查修&#10;654321,陳大華,鳳山查修" style="min-height:85px; font-size:13px;"></textarea>
+                <textarea id="batch-roster-text" placeholder="每行一位，可用逗號或 Tab 分隔（格式：員工編號,姓名,單位）：
+123456,王小明,明誠查修
+654321,陳大華,鳳山查修" style="min-height:85px; font-size:13px;"></textarea>
                 <button class="btn btn-blue btn-sm" id="btn-batch-roster" onclick="batchAddCloudRoster()" style="margin-top:6px;">📥 批次匯入至雲端名單</button>
               </div>
             </details>
@@ -1230,7 +1833,7 @@ function jsonOut(obj) {
         <p style="font-size:13px; color:var(--muted); margin-top:0; margin-bottom:12px;">
           雲端題庫原檔（<code>CHT_Field_Exam_Bank_150Q-v2.xlsx</code>）僅收納於本考官專區（需登入考官密碼方可見），避免應考人於平時直接下載解答。
         </p>
-        <div class="pdf-viewer-wrap" id="bank-viewer-wrap" style="margin-bottom:16px;">
+        <div class="pdf-viewer-wrap" id="bank-viewer-wrap" style="margin-bottom: 16px; display: none;">
           <div class="pdf-viewer-bar">
             <span>📊 雲端題庫原檔預覽：CHT_Field_Exam_Bank_150Q-v2.xlsx（150 題三階分級版）</span>
             <div style="display:flex; gap:8px;">
@@ -1277,7 +1880,7 @@ function jsonOut(obj) {
             <input type="text" id="bank-flt-kw" placeholder="如：MDF、LDM-F、MTU、4001..." oninput="renderBankList()">
           </div>
         </div>
-        <div style="font-size:13px; color:var(--muted); margin-bottom:10px;" id="bank-count-label"></div>
+        <div style="font-size:13px; color:var(--muted); margin-bottom:10px;" id="bank-count-label">共篩選出 150 題（題庫總計 150 題）</div>
         <div id="bank-list-container"></div>
       </div>
     </div>
@@ -1309,8 +1912,8 @@ function jsonOut(obj) {
   <div class="paper-modal-toolbar no-print">
     <div style="font-size:15px; font-weight:800;">🖨️ 模擬考試卷 PDF 預覽（考官專用）</div>
     <div class="paper-modal-opts">
-      <label><input type="checkbox" id="pp-inc-blank" checked onchange="renderPaperPrintSheet()"> 含空白試題卷</label>
-      <label><input type="checkbox" id="pp-inc-answer" checked onchange="renderPaperPrintSheet()"> 含標準答案與詳解卷</label>
+      <label><input type="checkbox" id="pp-inc-blank" checked="" onchange="renderPaperPrintSheet()"> 含空白試題卷</label>
+      <label><input type="checkbox" id="pp-inc-answer" checked="" onchange="renderPaperPrintSheet()"> 含標準答案與詳解卷</label>
       <label><input type="checkbox" id="pp-inc-diag" onchange="renderPaperPrintSheet()"> 答案卷附架構圖</label>
     </div>
     <div style="display:flex; flex-wrap:wrap; gap:8px;">
@@ -3611,5 +4214,6 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 </script>
-</body>
-</html>
+
+
+</body></html>
