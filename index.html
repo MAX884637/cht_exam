@@ -738,7 +738,7 @@
     <div id="admin-panel-view" style="display:none;">
       <div class="card">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
-          <h2 style="margin:0;">⚙️ 考官設定介面</h2>
+          <h2 style="margin:0;">⚙️ 考官設定介面（密碼與正式測驗命題控制）</h2>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
             <button class="btn btn-green btn-sm" onclick="saveAdminConfig(true)">✅ 確認並同步至正式考場</button>
             <button class="btn btn-outline btn-sm" onclick="resetAdminDefaults()">↺ 還原預設值</button>
@@ -1324,7 +1324,7 @@ function jsonOut(obj) {
 
 <script>
 // === 預設考官設定（匯出新版 index.html 時會自動更新此區塊） ===
-const DEFAULT_CONFIG = {"adminPass":"@CHT19762247","examPass":"CHT2026","examEnabled":true,"authMode":"roster","difficulty":"中級","duration":60,"subjRule":"proportional","counts":{"tf":10,"sc":10,"mc":5,"qa":4,"es":3},"points":{"tf":2,"sc":2,"mc":2,"qa":5,"es":10},"gasUrl":"https://script.google.com/macros/s/AKfycbzRhti5QL56witDxCMxAIfIBjYKdB4BrkDCCkYvml00qy8hjNlcBWN0zfZJHyv_oxNI/exec"};
+const DEFAULT_CONFIG = {"adminPass":"@CHT19762247","examPass":"CHT2026","examEnabled":true,"authMode":"roster","difficulty":"中級","duration":60,"subjRule":"proportional","counts":{"tf":10,"sc":10,"mc":5,"qa":4,"es":3},"points":{"tf":2,"sc":2,"mc":2,"qa":5,"es":10},"gasUrl":"https://script.google.com/macros/s/AKfycbw_7j5_5k3xeSf1i_PvRW0AGXwLRkLvbbeHnzUXYllZMzhcE80PE5FK5tsGGJ10NQu0/exec"};
 // === END_DEFAULT_CONFIG ===
 
 const DRIVE_LECTURES = [{"num": "01", "title": "線路概要.pdf", "tier": "基礎", "desc": "電信線路設備、銅纜一次常數、管道與人手孔基礎", "id": "1scHzPYf80juxYWfFMHIGBFApU0JfbD6q"}, {"num": "02", "title": "FTTH概要.pdf", "tier": "基礎", "desc": "光纖傳輸原理、熔接接續、OTDR 測試與分光比損失", "id": "11ZON-jSXrI5x836Es_gTgfDq_zCVDTgR"}, {"num": "03", "title": "xDSL供裝及維運概要.pdf", "tier": "基礎", "desc": "ADSL/VDSL2、測量台 MDF 跳線、Bonding 與 TR-069 供裝", "id": "1Q1WLIuUFuFClduYCLJdP7TGRNEn57rfm"}, {"num": "04", "title": "光纖寬頻迴路診斷技術.pdf", "tier": "基礎", "desc": "ONU 燈號、LDM-F 鄰域分析、彎曲/接頭/光反射與流氓 ONU", "id": "1GHDfxORUFxe7VPCEsqHyDUdWhRtSPf5h"}, {"num": "05", "title": "IP網路障礙排除.pdf", "tier": "基礎", "desc": "OSI 分層隔離、Ping/Tracert/ARP/DNS/MTU 與 E-Line 路由", "id": "1acTzBFEumfDPUG03VycROQZU18k6uYL7"}, {"num": "06", "title": "寬頻網路架構概述.pdf", "tier": "中級", "desc": "端對端寬頻架構、HGW 三連線、XGS-PON 共構、G.fast 與 MOD/IMS", "id": "1Lq4BUPMdqBxbaM_AEFILVWe3J7kfDZ_r"}, {"num": "07", "title": "彙集設備維運技術.pdf", "tier": "進階", "desc": "MSER N0/N1 彙集分流、BSPM 查測、MOD DHCP 與群播 SOP", "id": "1HR_7cyyYlo5p1yo9ePl7hP7mp4ouk9vc"}, {"num": "08", "title": "接取設備維運技術.pdf", "tier": "進階", "desc": "VDSL2 Bonding 埠位、GESW-L2、OLT/xPON 設備與機房跳線", "id": "14roYeNJZ-Uh0LeZEPJmEiYsCpMTRumq4"}];
