@@ -738,7 +738,7 @@
     <div id="admin-panel-view" style="display:none;">
       <div class="card">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
-          <h2 style="margin:0;">⚙️ 考官設定介面（密碼與正式測驗命題控制）</h2>
+          <h2 style="margin:0;">⚙️ 考官設定介面</h2>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
             <button class="btn btn-green btn-sm" onclick="saveAdminConfig(true)">✅ 確認並同步至正式考場</button>
             <button class="btn btn-outline btn-sm" onclick="resetAdminDefaults()">↺ 還原預設值</button>
@@ -883,13 +883,34 @@
           <summary style="cursor:pointer; font-weight:700; color:var(--navy); font-size:13.8px;">📖 展開查看：Google Apps Script 後端程式碼（Code.gs）</summary>
           <div style="margin-top:8px;">
             <button class="btn btn-sm btn-outline" onclick="copyGasCode()" style="margin-bottom:8px;">📋 一鍵複製 Code.gs</button>
-            <pre class="code-block" id="gas-code-block">// ===== 1. 雲端考生名單驗證 &amp; 考官調閱考卷清單 =====
+            <pre class="code-block" id="gas-code-block">// ===== 1. 雲端考生名單驗證 &amp; 考官調閱名單／考卷清單 =====
 function doGet(e) {
   try {
     var action = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.action) ? String(e.parameter.action).trim() : "";
     var ss = SpreadsheetApp.getActiveSpreadsheet();
 
-    // 考官後台調閱雲端考卷清單
+    // (A) 考官後台調閱「考生名單」
+    if (action === "listRoster") {
+      var rSheet = getOrCreateRosterSheet(ss);
+      if (rSheet.getLastRow() &lt; 2) {
+        return jsonOut({ status: "ok", roster: [] });
+      }
+      var rVals = rSheet.getRange(2, 1, rSheet.getLastRow() - 1, Math.max(4, rSheet.getLastColumn())).getValues();
+      var roster = [];
+      for (var i = 0; i &lt; rVals.length; i++) {
+        if (!rVals[i][0] &amp;&amp; !rVals[i][1]) continue;
+        roster.push({
+          row: i + 2,
+          empId: String(rVals[i][0] || "").trim(),
+          name: String(rVals[i][1] || "").trim(),
+          unit: String(rVals[i][2] || "").trim(),
+          status: String(rVals[i][3] || "可應考").trim() || "可應考"
+        });
+      }
+      return jsonOut({ status: "ok", roster: roster });
+    }
+
+    // (B) 考官後台調閱「成績紀錄」清單
     if (action === "listSubmissions") {
       var sheet = ss.getSheetByName("成績紀錄") || ss.getSheets()[0];
       if (!sheet || sheet.getLastRow() &lt; 2) {
@@ -922,7 +943,7 @@ function doGet(e) {
       return jsonOut({ status: "ok", records: records });
     }
 
-    // 正式考場考生員編驗證
+    // (C) 正式考場考生員編驗證
     var empId = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.empId) ? String(e.parameter.empId).trim() : "";
     if (!empId) {
       return jsonOut({ status: "error", message: "請輸入員工編號。" });
@@ -932,18 +953,18 @@ function doGet(e) {
       return jsonOut({ status: "error", message: "雲端試算表尚未建立「考生名單」工作表，請通知監考官。" });
     }
     var rows = rosterSheet.getDataRange().getValues();
-    for (var i = 1; i &lt; rows.length; i++) {
-      var rowId = String(rows[i][0] || "").trim();
+    for (var k = 1; k &lt; rows.length; k++) {
+      var rowId = String(rows[k][0] || "").trim();
       if (rowId &amp;&amp; rowId.toLowerCase() === empId.toLowerCase()) {
-        var status = String(rows[i][3] || "").trim();
+        var status = String(rows[k][3] || "").trim();
         if (status === "停用" || status === "已考") {
           return jsonOut({ status: "disabled", message: "此員工編號目前狀態為「" + status + "」，無法進入正式考場。" });
         }
         return jsonOut({
           status: "ok",
           empId: rowId,
-          name: String(rows[i][1] || "").trim(),
-          unit: String(rows[i][2] || "").trim()
+          name: String(rows[k][1] || "").trim(),
+          unit: String(rows[k][2] || "").trim()
         });
       }
     }
@@ -953,10 +974,69 @@ function doGet(e) {
   }
 }
 
-// ===== 2. 正式測驗成績寫入 &amp; 考官人工閱卷回寫 =====
+// ===== 2. 成績寫入、人工閱卷回寫 &amp; 考生名單管理 =====
 function doPost(e) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var data = JSON.parse(e.postData.contents);
+
+    // --- 考生名單管理 ---
+    if (data.action === "addRoster") {
+      var rSheet = getOrCreateRosterSheet(ss);
+      var newId = String(data.empId || "").trim();
+      if (!newId) return jsonOut({ status: "error", message: "員工編號不可空白" });
+      var existing = rSheet.getDataRange().getValues();
+      for (var i = 1; i &lt; existing.length; i++) {
+        if (String(existing[i][0] || "").trim().toLowerCase() === newId.toLowerCase()) {
+          return jsonOut({ status: "error", message: "員編已存在：" + newId });
+        }
+      }
+      rSheet.appendRow([newId, String(data.name || "").trim(), String(data.unit || "").trim(), String(data.status || "可應考").trim()]);
+      return jsonOut({ status: "ok" });
+    }
+
+    if (data.action === "batchAddRoster") {
+      var rSheet2 = getOrCreateRosterSheet(ss);
+      var items = data.items || [];
+      var curRows = rSheet2.getDataRange().getValues();
+      var idSet = {};
+      for (var j = 1; j &lt; curRows.length; j++) {
+        var ex = String(curRows[j][0] || "").trim().toLowerCase();
+        if (ex) idSet[ex] = true;
+      }
+      var added = 0, skipped = 0;
+      for (var m = 0; m &lt; items.length; m++) {
+        var it = items[m];
+        var eid = String(it.empId || "").trim();
+        if (!eid || idSet[eid.toLowerCase()]) { skipped++; continue; }
+        rSheet2.appendRow([eid, String(it.name || "").trim(), String(it.unit || "").trim(), String(it.status || "可應考").trim()]);
+        idSet[eid.toLowerCase()] = true;
+        added++;
+      }
+      return jsonOut({ status: "ok", added: added, skipped: skipped });
+    }
+
+    if (data.action === "updateRosterStatus") {
+      var rSheet3 = getOrCreateRosterSheet(ss);
+      var rRow = Number(data.row);
+      if (!rRow || rRow &lt; 2 || rRow &gt; rSheet3.getLastRow()) {
+        return jsonOut({ status: "error", message: "無效列號" });
+      }
+      rSheet3.getRange(rRow, 4).setValue(String(data.status || "可應考").trim());
+      return jsonOut({ status: "ok" });
+    }
+
+    if (data.action === "deleteRoster") {
+      var rSheet4 = getOrCreateRosterSheet(ss);
+      var dRow = Number(data.row);
+      if (!dRow || dRow &lt; 2 || dRow &gt; rSheet4.getLastRow()) {
+        return jsonOut({ status: "error", message: "無效列號" });
+      }
+      rSheet4.deleteRow(dRow);
+      return jsonOut({ status: "ok" });
+    }
+
+    // --- 成績紀錄管理 ---
     var sheet = ss.getSheetByName("成績紀錄") || ss.getSheets()[0];
     if (sheet.getLastRow() === 0) {
       sheet.appendRow([
@@ -969,9 +1049,15 @@ function doPost(e) {
       sheet.getRange(1, 13).setValue("主觀題作答JSON").setFontWeight("bold").setBackground("#1B365D").setFontColor("#FFFFFF");
     }
 
-    var data = JSON.parse(e.postData.contents);
+    if (data.action === "deleteSubmission") {
+      var delRow = Number(data.row);
+      if (!delRow || delRow &lt; 2 || delRow &gt; sheet.getLastRow()) {
+        return jsonOut({ status: "error", message: "無效列號" });
+      }
+      sheet.deleteRow(delRow);
+      return jsonOut({ status: "ok" });
+    }
 
-    // 考官後台人工閱卷回寫指定列
     if (data.action === "updateGrade") {
       var targetRow = Number(data.row);
       if (!targetRow || targetRow &lt; 2 || targetRow &gt; sheet.getLastRow()) {
@@ -1006,12 +1092,112 @@ function doPost(e) {
   }
 }
 
+function getOrCreateRosterSheet(ss) {
+  var rSheet = ss.getSheetByName("考生名單");
+  if (!rSheet) {
+    rSheet = ss.insertSheet("考生名單");
+  }
+  if (rSheet.getLastRow() === 0) {
+    rSheet.appendRow(["員工編號", "應考人姓名", "單位/股別", "狀態"]);
+    rSheet.getRange(1, 1, 1, 4).setFontWeight("bold").setBackground("#1B365D").setFontColor("#FFFFFF");
+  }
+  return rSheet;
+}
+
 function jsonOut(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj))
     .setMimeType(ContentService.MimeType.JSON);
 }</pre>
           </div>
         </details>
+      </div>
+
+      <!-- 考生名單與成績紀錄管理（考官專用） -->
+      <div class="card" id="roster-scores-card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+          <h2 style="margin:0;">📋 考生名單、成績紀錄管理（雲端試算表即時同步）</h2>
+          <div style="display:flex; gap:6px;">
+            <button class="subtab-btn active" id="btn-rs-tab-roster" onclick="switchAdminDataTab('roster', this)">👥 考生名單管理</button>
+            <button class="subtab-btn" id="btn-rs-tab-scores" onclick="switchAdminDataTab('scores', this)">📊 成績紀錄總覽</button>
+          </div>
+        </div>
+
+        <!-- 子分頁 A：考生名單管理 -->
+        <div id="admin-data-roster">
+          <p style="font-size:13px; color:var(--muted); margin-top:0; margin-bottom:12px;">
+            直接管理 Google 試算表「<b>考生名單</b>」工作表：可檢視全部應考人、單筆或批次新增、切換應考狀態（可應考／已考／停用）及匯出名單 CSV。
+          </p>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:12px;">
+            <input type="text" id="roster-search" placeholder="搜尋員編、姓名或單位..." style="width:220px; padding:7px 11px; font-size:13.5px;" oninput="renderCloudRosterTable()">
+            <select id="roster-status-flt" style="width:140px; padding:7px 10px; font-size:13.5px;" onchange="renderCloudRosterTable()">
+              <option value="">全部狀態</option>
+              <option value="可應考">✅ 可應考</option>
+              <option value="已考">🏁 已考</option>
+              <option value="停用">⛔ 停用</option>
+            </select>
+            <button class="btn btn-primary btn-sm" id="btn-load-roster" onclick="loadCloudRoster()">🔄 載入雲端考生名單</button>
+            <button class="btn btn-outline btn-sm" onclick="exportCloudRosterCSV()">📥 匯出名單 CSV</button>
+          </div>
+
+          <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:8px; padding:12px 14px; margin-bottom:12px;">
+            <div style="font-weight:700; font-size:13.5px; color:var(--navy); margin-bottom:8px;">➕ 新增單筆考生</div>
+            <div class="form-row" style="margin-bottom:0; align-items:end;">
+              <div>
+                <label>員工編號 *</label>
+                <input type="text" id="new-roster-id" placeholder="例如：123456">
+              </div>
+              <div>
+                <label>應考人姓名 *</label>
+                <input type="text" id="new-roster-name" placeholder="例如：王小明">
+              </div>
+              <div>
+                <label>單位 / 股別</label>
+                <input type="text" id="new-roster-unit" placeholder="例如：高雄二客網五股">
+              </div>
+              <div>
+                <label>狀態</label>
+                <select id="new-roster-status">
+                  <option value="可應考">可應考</option>
+                  <option value="已考">已考</option>
+                  <option value="停用">停用</option>
+                </select>
+              </div>
+              <div>
+                <button class="btn btn-green" id="btn-add-roster" onclick="addCloudRoster()" style="width:100%;">➕ 新增至雲端名單</button>
+              </div>
+            </div>
+            <details style="margin-top:10px;">
+              <summary style="cursor:pointer; font-size:13px; font-weight:700; color:var(--blue);">📥 展開：批次貼上匯入多位考生（支援從 Excel 直接複製貼上）</summary>
+              <div style="margin-top:8px;">
+                <textarea id="batch-roster-text" placeholder="每行一位，可用逗號或 Tab 分隔（格式：員工編號,姓名,單位）：&#10;123456,王小明,明誠查修&#10;654321,陳大華,鳳山查修" style="min-height:85px; font-size:13px;"></textarea>
+                <button class="btn btn-blue btn-sm" id="btn-batch-roster" onclick="batchAddCloudRoster()" style="margin-top:6px;">📥 批次匯入至雲端名單</button>
+              </div>
+            </details>
+          </div>
+
+          <div id="roster-msg" style="font-size:13.2px; font-weight:700; margin-bottom:10px; min-height:20px;"></div>
+          <div id="roster-table-wrap" style="overflow-x:auto;"></div>
+        </div>
+
+        <!-- 子分頁 B：成績紀錄總覽 -->
+        <div id="admin-data-scores" style="display:none;">
+          <p style="font-size:13px; color:var(--muted); margin-top:0; margin-bottom:12px;">
+            即時統計 Google 試算表「<b>成績紀錄</b>」中所有正式測驗成績，支援依員編／單位／閱卷狀態篩選、一鍵匯出 Excel CSV、刪除測試紀錄或快速跳轉人工批改。
+          </p>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px; margin-bottom:12px;">
+            <input type="text" id="scores-search" placeholder="搜尋員編、姓名、單位或模式..." style="width:240px; padding:7px 11px; font-size:13.5px;" oninput="renderAdminScoresTable()">
+            <select id="scores-review-flt" style="width:140px; padding:7px 10px; font-size:13.5px;" onchange="renderAdminScoresTable()">
+              <option value="">全部狀態</option>
+              <option value="pending">⏳ 待人工閱卷</option>
+              <option value="reviewed">✅ 已人工閱卷</option>
+            </select>
+            <button class="btn btn-primary btn-sm" id="btn-load-scores" onclick="loadAdminScores()">🔄 載入雲端成績紀錄</button>
+            <button class="btn btn-green btn-sm" onclick="exportCloudScoresCSV()">📥 匯出成績紀錄 CSV</button>
+          </div>
+          <div id="scores-msg" style="font-size:13.2px; font-weight:700; margin-bottom:10px; min-height:20px;"></div>
+          <div class="grid-4" id="scores-kpi-wrap" style="margin-bottom:14px;"></div>
+          <div id="scores-table-wrap" style="overflow-x:auto;"></div>
+        </div>
       </div>
 
       <!-- 雲端考卷調閱與人工閱卷中心（考官專用） -->
@@ -1611,7 +1797,7 @@ function exportConfiguredHtml() {
   setDisp("#pdf-viewer-wrap", "none");
   setDisp("#bank-viewer-wrap", "none");
   // 清空動態渲染與提示文字，避免匯出殘留狀態
-  ["#bank-list-container", "#diagram-gallery", "#cloud-pdf-grid", "#admin-save-msg", "#admin-pass-err", "#formal-pass-err", "#admin-sync-banner", "#cloud-grading-msg", "#cloud-submissions-table-wrap", "#cloud-paper-editor", "#paper-print-sheet"].forEach(sel => {
+  ["#bank-list-container", "#diagram-gallery", "#cloud-pdf-grid", "#admin-save-msg", "#admin-pass-err", "#formal-pass-err", "#admin-sync-banner", "#cloud-grading-msg", "#cloud-submissions-table-wrap", "#cloud-paper-editor", "#paper-print-sheet", "#roster-msg", "#roster-table-wrap", "#scores-msg", "#scores-kpi-wrap", "#scores-table-wrap"].forEach(sel => {
     const el = clone.querySelector(sel);
     if (el) el.innerHTML = "";
   });
@@ -2723,6 +2909,376 @@ async function uploadToGoogleSheets(isManualUpdate = false) {
 let cloudSubmissionsCache = [];
 let activeCloudPaper = null;
 
+let cloudRosterCache = [];
+
+function switchAdminDataTab(tab, btn) {
+  document.getElementById("admin-data-roster").style.display = (tab === "roster") ? "block" : "none";
+  document.getElementById("admin-data-scores").style.display = (tab === "scores") ? "block" : "none";
+  document.getElementById("btn-rs-tab-roster").classList.toggle("active", tab === "roster");
+  document.getElementById("btn-rs-tab-scores").classList.toggle("active", tab === "scores");
+  if (tab === "scores" && cloudSubmissionsCache.length > 0) {
+    renderAdminScoresTable();
+  }
+}
+
+async function loadCloudRoster() {
+  const url = (examConfig.gasUrl || "").trim();
+  const msgEl = document.getElementById("roster-msg");
+  const wrapEl = document.getElementById("roster-table-wrap");
+  if (!url) {
+    msgEl.style.color = "var(--red)";
+    msgEl.textContent = "⚠️ 尚未設定 Google Apps Script 雲端網址。";
+    return;
+  }
+  const btn = document.getElementById("btn-load-roster");
+  btn.disabled = true;
+  btn.textContent = "⏳ 讀取中...";
+  msgEl.style.color = "var(--blue)";
+  msgEl.textContent = "⏳ 正在從 Google 試算表「考生名單」讀取資料...";
+  try {
+    const sep = url.includes("?") ? "&" : "?";
+    const resp = await fetch(url + sep + "action=listRoster", { method: "GET" });
+    const data = await resp.json();
+    if (data.status !== "ok") {
+      msgEl.style.color = "var(--red)";
+      if ((data.message || "").includes("請輸入員工編號")) {
+        msgEl.textContent = "❌ 讀取失敗：Google Apps Script 尚未更新至最新版！請貼上最新 Code.gs 並透過「部署 → 管理部署作業 → 編輯 → 新版本 → 部署」發布。";
+      } else {
+        msgEl.textContent = "❌ 讀取失敗：" + (data.message || "未知錯誤");
+      }
+      return;
+    }
+    cloudRosterCache = data.roster || [];
+    renderCloudRosterTable();
+  } catch (err) {
+    msgEl.style.color = "var(--red)";
+    msgEl.textContent = "⚠️ 無法連線至雲端試算表，請確認 Apps Script 已更新最新版 Code.gs 並以「新版本」重新部署。";
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "🔄 載入雲端考生名單";
+  }
+}
+
+function renderCloudRosterTable() {
+  const msgEl = document.getElementById("roster-msg");
+  const wrapEl = document.getElementById("roster-table-wrap");
+  if (!cloudRosterCache || cloudRosterCache.length === 0) {
+    msgEl.style.color = "var(--muted)";
+    msgEl.textContent = "目前雲端「考生名單」尚無任何資料，可使用上方表單新增考生。";
+    wrapEl.innerHTML = "";
+    return;
+  }
+  const kw = ((document.getElementById("roster-search") || {}).value || "").trim().toLowerCase();
+  const stFlt = ((document.getElementById("roster-status-flt") || {}).value || "").trim();
+  const filtered = cloudRosterCache.filter(r => {
+    const okKw = !kw || r.empId.toLowerCase().includes(kw) || r.name.toLowerCase().includes(kw) || r.unit.toLowerCase().includes(kw);
+    const okSt = !stFlt || r.status === stFlt;
+    return okKw && okSt;
+  });
+
+  const cReady = cloudRosterCache.filter(r => r.status === "可應考").length;
+  const cDone = cloudRosterCache.filter(r => r.status === "已考").length;
+  const cOff = cloudRosterCache.filter(r => r.status === "停用").length;
+  msgEl.style.color = "var(--green)";
+  msgEl.textContent = `✅ 共 ${cloudRosterCache.length} 位考生（可應考 ${cReady}｜已考 ${cDone}｜停用 ${cOff}），目前顯示 ${filtered.length} 筆。`;
+
+  if (filtered.length === 0) {
+    wrapEl.innerHTML = '<div style="padding:14px; color:var(--muted); font-size:13.5px;">查無符合篩選條件的考生。</div>';
+    return;
+  }
+
+  const rowsHtml = filtered.map(r => {
+    const badgeCls = r.status === "可應考" ? "b-green" : (r.status === "已考" ? "b-blue" : "b-red");
+    return `
+      <tr>
+        <td>${r.row}</td>
+        <td><b>${escapeHtml(r.empId)}</b></td>
+        <td>${escapeHtml(r.name)}</td>
+        <td>${escapeHtml(r.unit)}</td>
+        <td><span class="badge ${badgeCls}">${escapeHtml(r.status)}</span></td>
+        <td style="white-space:nowrap;">
+          <select style="width:auto; padding:4px 8px; font-size:12.5px; margin-right:6px;" onchange="updateCloudRosterStatus(${r.row}, this.value)">
+            <option value="可應考" ${r.status === "可應考" ? "selected" : ""}>可應考</option>
+            <option value="已考" ${r.status === "已考" ? "selected" : ""}>已考</option>
+            <option value="停用" ${r.status === "停用" ? "selected" : ""}>停用</option>
+          </select>
+          <button class="btn btn-red btn-sm" style="padding:4px 9px; font-size:12px;" onclick="deleteCloudRoster(${r.row}, '${escapeHtml(r.empId)}', '${escapeHtml(r.name)}')">🗑️ 刪除</button>
+        </td>
+      </tr>`;
+  }).join("");
+
+  wrapEl.innerHTML = `
+    <table class="study-table" style="font-size:13px; margin-top:4px;">
+      <thead>
+        <tr><th>列號</th><th>員工編號</th><th>應考人姓名</th><th>單位 / 股別</th><th>狀態</th><th>狀態調整 / 操作</th></tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>`;
+}
+
+async function addCloudRoster() {
+  const url = (examConfig.gasUrl || "").trim();
+  const empId = (document.getElementById("new-roster-id").value || "").trim();
+  const name = (document.getElementById("new-roster-name").value || "").trim();
+  const unit = (document.getElementById("new-roster-unit").value || "").trim();
+  const status = document.getElementById("new-roster-status").value;
+  const msgEl = document.getElementById("roster-msg");
+  if (!url) { alert("⚠️ 尚未設定 Google Apps Script 雲端網址。"); return; }
+  if (!empId || !name) { alert("請填寫「員工編號」與「應考人姓名」。"); return; }
+  if (cloudRosterCache.some(r => r.empId.toLowerCase() === empId.toLowerCase())) {
+    alert(`員編 ${empId} 已存在於名單中！`);
+    return;
+  }
+  const btn = document.getElementById("btn-add-roster");
+  btn.disabled = true;
+  btn.textContent = "⏳ 新增中...";
+  try {
+    await fetch(url, {
+      method: "POST", mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "addRoster", empId, name, unit, status })
+    });
+    document.getElementById("new-roster-id").value = "";
+    document.getElementById("new-roster-name").value = "";
+    msgEl.style.color = "var(--green)";
+    msgEl.textContent = `✅ 已送出新增考生 ${name} (${empId})，正在重新整理名單...`;
+    setTimeout(() => loadCloudRoster(), 1100);
+  } catch (err) {
+    msgEl.style.color = "var(--red)";
+    msgEl.textContent = "❌ 新增失敗：" + err.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "➕ 新增至雲端名單";
+  }
+}
+
+async function batchAddCloudRoster() {
+  const url = (examConfig.gasUrl || "").trim();
+  const raw = (document.getElementById("batch-roster-text").value || "").trim();
+  const msgEl = document.getElementById("roster-msg");
+  if (!url) { alert("⚠️ 尚未設定 Google Apps Script 雲端網址。"); return; }
+  if (!raw) { alert("請先貼上考生資料（每行一位：員工編號,姓名,單位）。"); return; }
+  const lines = raw.split(/\r?\n/).map(l => l.trim()).filter(Boolean);
+  const items = [];
+  lines.forEach(line => {
+    const parts = line.split(/[\t,，]+/).map(s => s.trim());
+    if (parts[0]) {
+      items.push({ empId: parts[0], name: parts[1] || "", unit: parts[2] || "", status: parts[3] || "可應考" });
+    }
+  });
+  if (items.length === 0) { alert("未能解析出有效員編資料。"); return; }
+  const btn = document.getElementById("btn-batch-roster");
+  btn.disabled = true;
+  btn.textContent = "⏳ 匯入中...";
+  try {
+    await fetch(url, {
+      method: "POST", mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "batchAddRoster", items })
+    });
+    document.getElementById("batch-roster-text").value = "";
+    msgEl.style.color = "var(--green)";
+    msgEl.textContent = `✅ 已送出批次匯入 ${items.length} 筆考生（重複員編將自動跳過），正在重新整理...`;
+    setTimeout(() => loadCloudRoster(), 1300);
+  } catch (err) {
+    msgEl.style.color = "var(--red)";
+    msgEl.textContent = "❌ 批次匯入失敗：" + err.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "📥 批次匯入至雲端名單";
+  }
+}
+
+async function updateCloudRosterStatus(row, newStatus) {
+  const url = (examConfig.gasUrl || "").trim();
+  const msgEl = document.getElementById("roster-msg");
+  if (!url) return;
+  msgEl.style.color = "var(--blue)";
+  msgEl.textContent = `⏳ 正在更新第 ${row} 列狀態為「${newStatus}」...`;
+  try {
+    await fetch(url, {
+      method: "POST", mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "updateRosterStatus", row, status: newStatus })
+    });
+    setTimeout(() => loadCloudRoster(), 1000);
+  } catch (err) {
+    msgEl.style.color = "var(--red)";
+    msgEl.textContent = "❌ 更新失敗：" + err.message;
+  }
+}
+
+async function deleteCloudRoster(row, empId, name) {
+  if (!confirm(`確定要從雲端「考生名單」刪除「${name} (${empId})」（第 ${row} 列）嗎？`)) return;
+  const url = (examConfig.gasUrl || "").trim();
+  const msgEl = document.getElementById("roster-msg");
+  if (!url) return;
+  msgEl.style.color = "var(--blue)";
+  msgEl.textContent = `⏳ 正在刪除 ${name} (${empId})...`;
+  try {
+    await fetch(url, {
+      method: "POST", mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "deleteRoster", row })
+    });
+    setTimeout(() => loadCloudRoster(), 1100);
+  } catch (err) {
+    msgEl.style.color = "var(--red)";
+    msgEl.textContent = "❌ 刪除失敗：" + err.message;
+  }
+}
+
+function exportCloudRosterCSV() {
+  if (!cloudRosterCache || cloudRosterCache.length === 0) {
+    alert("請先點擊「🔄 載入雲端考生名單」。");
+    return;
+  }
+  const csvEsc = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const rows = [["員工編號", "應考人姓名", "單位/股別", "狀態"]];
+  cloudRosterCache.forEach(r => rows.push([r.empId, r.name, r.unit, r.status]));
+  const csv = "\uFEFF" + rows.map(r => r.map(csvEsc).join(",")).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `CHT_考生名單_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
+// ===== 成績紀錄總覽 =====
+async function loadAdminScores() {
+  const btn = document.getElementById("btn-load-scores");
+  const msgEl = document.getElementById("scores-msg");
+  btn.disabled = true;
+  btn.textContent = "⏳ 讀取中...";
+  msgEl.style.color = "var(--blue)";
+  msgEl.textContent = "⏳ 正在從 Google 試算表「成績紀錄」讀取所有成績...";
+  await loadCloudSubmissions();
+  renderAdminScoresTable();
+  btn.disabled = false;
+  btn.textContent = "🔄 載入雲端成績紀錄";
+}
+
+function renderAdminScoresTable() {
+  const msgEl = document.getElementById("scores-msg");
+  const kpiEl = document.getElementById("scores-kpi-wrap");
+  const wrapEl = document.getElementById("scores-table-wrap");
+  if (!cloudSubmissionsCache || cloudSubmissionsCache.length === 0) {
+    msgEl.style.color = "var(--muted)";
+    msgEl.textContent = "目前雲端「成績紀錄」尚無紀錄（或請點擊上方「🔄 載入雲端成績紀錄」）。";
+    kpiEl.innerHTML = "";
+    wrapEl.innerHTML = "";
+    return;
+  }
+  const kw = ((document.getElementById("scores-search") || {}).value || "").trim().toLowerCase();
+  const revFlt = ((document.getElementById("scores-review-flt") || {}).value || "").trim();
+  const matched = cloudSubmissionsCache
+    .map((rec, origIdx) => ({ rec, origIdx }))
+    .filter(({ rec }) => {
+      const reviewed = rec.mode.includes("已人工閱卷") || rec.manualDelta !== 0;
+      const okKw = !kw || rec.empId.toLowerCase().includes(kw) || rec.name.toLowerCase().includes(kw) || rec.unit.toLowerCase().includes(kw) || rec.mode.toLowerCase().includes(kw);
+      const okRev = !revFlt || (revFlt === "reviewed" ? reviewed : !reviewed);
+      return okKw && okRev;
+    });
+
+  const totalN = matched.length;
+  const avgScore = totalN ? (matched.reduce((s, x) => s + x.rec.finalScore, 0) / totalN).toFixed(1) : "0.0";
+  const passCount = matched.filter(x => x.rec.finalScore >= 70).length;
+  const passRate = totalN ? Math.round((passCount / totalN) * 100) : 0;
+  const pendingCount = matched.filter(x => !(x.rec.mode.includes("已人工閱卷") || x.rec.manualDelta !== 0)).length;
+
+  kpiEl.innerHTML = `
+    <div class="stat-card"><div class="stat-num">${totalN}</div><div class="stat-label">符合筆數（總計 ${cloudSubmissionsCache.length}）</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--blue);">${avgScore}</div><div class="stat-label">平均最終核定總分</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:var(--green);">${passRate}%</div><div class="stat-label">及格率（≥70分：${passCount} 人）</div></div>
+    <div class="stat-card"><div class="stat-num" style="color:${pendingCount > 0 ? 'var(--amber)' : 'var(--green)'};">${pendingCount}</div><div class="stat-label">待人工閱卷份數</div></div>`;
+
+  msgEl.style.color = "var(--green)";
+  msgEl.textContent = `✅ 已同步雲端「成績紀錄」，共顯示 ${totalN} 筆成績。`;
+
+  if (totalN === 0) {
+    wrapEl.innerHTML = '<div style="padding:14px; color:var(--muted); font-size:13.5px;">查無符合篩選條件的成績紀錄。</div>';
+    return;
+  }
+
+  const rowsHtml = matched.map(({ rec, origIdx }) => {
+    const reviewed = rec.mode.includes("已人工閱卷") || rec.manualDelta !== 0;
+    const badge = reviewed ? '<span class="badge b-green">已閱卷</span>' : '<span class="badge b-amber">待閱卷</span>';
+    const deltaStr = rec.manualDelta > 0 ? `+${rec.manualDelta}` : `${rec.manualDelta}`;
+    return `
+      <tr>
+        <td>${rec.row}</td>
+        <td style="white-space:nowrap;">${escapeHtml(rec.time)}</td>
+        <td><b>${escapeHtml(rec.name)}</b><br><small style="color:var(--muted);">${escapeHtml(rec.empId)}</small></td>
+        <td>${escapeHtml(rec.unit)}</td>
+        <td>${escapeHtml(rec.mode)} ${badge}</td>
+        <td>${rec.objScore}</td>
+        <td>${rec.subjScore}</td>
+        <td style="font-weight:700; color:${rec.manualDelta >= 0 ? 'var(--green)' : 'var(--red)'};">${deltaStr}</td>
+        <td style="font-weight:800; color:var(--navy); font-size:14.5px;">${rec.finalScore}</td>
+        <td style="white-space:nowrap;">${escapeHtml(rec.duration)}</td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-primary btn-sm" style="padding:4px 9px; font-size:12px;" onclick="jumpToCloudPaper(${origIdx})">✍️ 批改</button>
+          <button class="btn btn-red btn-sm" style="padding:4px 9px; font-size:12px;" onclick="deleteCloudSubmission(${rec.row}, '${escapeHtml(rec.name)}', '${escapeHtml(rec.empId)}')">🗑️</button>
+        </td>
+      </tr>`;
+  }).join("");
+
+  wrapEl.innerHTML = `
+    <table class="study-table" style="font-size:13px; margin-top:4px;">
+      <thead>
+        <tr>
+          <th>列號</th><th>交卷時間</th><th>應考人／員編</th><th>單位</th><th>模式／狀態</th>
+          <th>客觀</th><th>主觀預評</th><th>人工加減</th><th>最終總分</th><th>耗時</th><th>操作</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>`;
+}
+
+function jumpToCloudPaper(origIdx) {
+  openCloudPaper(origIdx);
+  const el = document.getElementById("cloud-paper-editor");
+  if (el) el.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+async function deleteCloudSubmission(row, name, empId) {
+  if (!confirm(`確定要從雲端「成績紀錄」永久刪除「${name} (${empId})」（第 ${row} 列）的成績紀錄嗎？`)) return;
+  const url = (examConfig.gasUrl || "").trim();
+  const msgEl = document.getElementById("scores-msg");
+  if (!url) return;
+  msgEl.style.color = "var(--blue)";
+  msgEl.textContent = `⏳ 正在刪除第 ${row} 列成績紀錄...`;
+  try {
+    await fetch(url, {
+      method: "POST", mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "deleteSubmission", row })
+    });
+    setTimeout(() => loadAdminScores(), 1100);
+  } catch (err) {
+    msgEl.style.color = "var(--red)";
+    msgEl.textContent = "❌ 刪除失敗：" + err.message;
+  }
+}
+
+function exportCloudScoresCSV() {
+  if (!cloudSubmissionsCache || cloudSubmissionsCache.length === 0) {
+    alert("請先點擊「🔄 載入雲端成績紀錄」。");
+    return;
+  }
+  const csvEsc = v => '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"';
+  const rows = [["列號", "交卷時間", "應考人姓名", "員工編號", "單位/股別", "測驗模式", "客觀題得分", "主觀題預評", "人工加減分", "最終核定總分", "耗時", "作答明細摘要"]];
+  cloudSubmissionsCache.forEach(r => {
+    rows.push([r.row, r.time, r.name, r.empId, r.unit, r.mode, r.objScore, r.subjScore, r.manualDelta, r.finalScore, r.duration, r.detailSummary]);
+  });
+  const csv = "\uFEFF" + rows.map(r => r.map(csvEsc).join(",")).join("\r\n");
+  const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+  const a = document.createElement("a");
+  a.href = URL.createObjectURL(blob);
+  a.download = `CHT_雲端成績紀錄_${new Date().toISOString().slice(0,10)}.csv`;
+  a.click();
+}
+
 async function loadCloudSubmissions() {
   const url = (examConfig.gasUrl || "").trim();
   const msgEl = document.getElementById("cloud-grading-msg");
@@ -2755,6 +3311,7 @@ async function loadCloudSubmissions() {
     }
     cloudSubmissionsCache = data.records || [];
     renderCloudSubmissionsTable();
+    if (typeof renderAdminScoresTable === "function") renderAdminScoresTable();
   } catch (err) {
     msgEl.style.color = "var(--red)";
     msgEl.textContent = "⚠️ 無法連線至雲端試算表，請確認 Apps Script 已更新最新版 Code.gs 並以「新版本」重新部署（誰可以存取：所有人）。";
