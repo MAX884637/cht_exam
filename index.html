@@ -953,10 +953,13 @@ function jsonOut(obj) {
       <div class="card" id="cloud-grading-card">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
           <h2 style="margin:0;">✍️ 雲端考卷調閱與人工閱卷中心（問答／申論題複核）</h2>
-          <button class="btn btn-primary btn-sm" id="btn-load-cloud-subs" onclick="loadCloudSubmissions()">🔄 載入雲端正式考卷清單</button>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <input type="text" id="cloud-filter-empid" placeholder="輸入員編或姓名篩選（留白顯示全部）" style="width:240px; padding:7px 11px; font-size:13.5px;" oninput="renderCloudSubmissionsTable()" onkeydown="if(event.key==='Enter') loadCloudSubmissions()">
+            <button class="btn btn-primary btn-sm" id="btn-load-cloud-subs" onclick="loadCloudSubmissions()">🔄 載入／查詢雲端考卷</button>
+          </div>
         </div>
         <p style="font-size:13px; color:var(--muted); margin-top:0; margin-bottom:12px;">
-          監考官可隨時於此調閱 Google 試算表「<b>成績紀錄</b>」中所有已交卷之正式考卷，逐題檢視考生的<b>問答題／申論題</b>完整作答內容並進行人工核分，儲存後將自動更新雲端試算表的「人工複核加/減分」與「最終核定總分」。
+          監考官可輸入<b>員工編號或姓名</b>篩選，或留白點擊「🔄 載入／查詢雲端考卷」調閱 Google 試算表「<b>成績紀錄</b>」中所有已交卷之正式考卷，逐題核定<b>問答題／申論題</b>得分並自動回寫雲端。
         </p>
         <div id="cloud-grading-msg" style="font-size:13.2px; font-weight:700; margin-bottom:10px; min-height:20px;"></div>
         <div id="cloud-submissions-table-wrap" style="overflow-x:auto;"></div>
@@ -1559,26 +1562,83 @@ function shuffle(arr) {
   return a;
 }
 
+// 智慧防重複歷史紀錄（優先抽取未考過或最少考過的題目）
+function getQuestionHistory() {
+  try {
+    return JSON.parse(localStorage.getItem("cht_exam_q_hist_v1") || "{}");
+  } catch (e) { return {}; }
+}
+function recordQuestionHistory(questions) {
+  try {
+    const hist = getQuestionHistory();
+    const now = Date.now();
+    questions.forEach(q => {
+      const prev = hist[q.id] || { c: 0, t: 0 };
+      hist[q.id] = { c: prev.c + 1, t: now };
+    });
+    localStorage.setItem("cht_exam_q_hist_v1", JSON.stringify(hist));
+  } catch (e) {}
+}
+
+// 單選／複選題選項隨機洗牌（同步重算正確答案代碼）
+function randomizeQuestionOptions(q) {
+  if ((q.type !== "單選題" && q.type !== "複選題") || !q.options) return q;
+  const lines = q.options.split("\n").map(s => s.trim()).filter(Boolean);
+  const parsed = [];
+  for (const line of lines) {
+    const m = line.match(/^\(([A-D])\)\s*(.+)$/);
+    if (!m) return q;
+    parsed.push({ origLetter: m[1], text: m[2] });
+  }
+  if (parsed.length < 2) return q;
+  const origAnsSet = new Set(q.answer.split(",").map(s => s.trim().toUpperCase()));
+  const shuffled = shuffle(parsed);
+  const letters = ["A", "B", "C", "D"];
+  const newLines = [];
+  const newAns = [];
+  shuffled.forEach((item, idx) => {
+    const newL = letters[idx];
+    newLines.push(`(${newL}) ${item.text}`);
+    if (origAnsSet.has(item.origLetter)) newAns.push(newL);
+  });
+  return {
+    ...q,
+    options: newLines.join("\n"),
+    answer: newAns.sort().join(", ")
+  };
+}
+
 function sampleStratified(pool, count) {
+  const hist = getQuestionHistory();
   const byMod = {};
   pool.forEach(q => {
     if (!byMod[q.module]) byMod[q.module] = [];
     byMod[q.module].push(q);
   });
   const mods = shuffle(Object.keys(byMod));
-  mods.forEach(m => byMod[m] = shuffle(byMod[m]));
+  // 每個模組內先隨機洗牌，再依「考過次數少 → 較久未考」優先排序（pop從尾端取，故把最優先的放尾端）
+  mods.forEach(m => {
+    const arr = shuffle(byMod[m]);
+    arr.sort((a, b) => {
+      const ha = hist[a.id] || { c: 0, t: 0 };
+      const hb = hist[b.id] || { c: 0, t: 0 };
+      if (hb.c !== ha.c) return hb.c - ha.c;
+      return hb.t - ha.t;
+    });
+    byMod[m] = arr;
+  });
   const picked = [];
   while (picked.length < count) {
     let added = false;
     for (const m of mods) {
       if (byMod[m].length > 0 && picked.length < count) {
-        picked.push(byMod[m].pop());
+        picked.push(randomizeQuestionOptions(byMod[m].pop()));
         added = true;
       }
     }
     if (!added) break;
   }
-  return picked;
+  return shuffle(picked);
 }
 
 function startMockExam() {
@@ -1802,6 +1862,7 @@ function exitFormalGuard() {
 }
 
 function launchExamSession(session) {
+  if (session && session.questions) recordQuestionHistory(session.questions);
   currentExam = session;
   examAnswers = {};
   startTimeMs = Date.now();
@@ -2375,57 +2436,80 @@ async function loadCloudSubmissions() {
     const data = await resp.json();
     if (data.status !== "ok") {
       msgEl.style.color = "var(--red)";
-      msgEl.textContent = "❌ 讀取失敗：" + (data.message || "請確認 Apps Script 已更新為最新版並重新部署（新版本）。");
+      if ((data.message || "").includes("請輸入員工編號")) {
+        msgEl.textContent = "❌ 讀取失敗：Google Apps Script 仍在執行舊版程式碼！請至試算表「擴充功能 → Apps Script」貼上新版 Code.gs 存檔後，點選「部署 → 管理部署作業 → 編輯(鉛筆) → 版本改選『新版本』→ 部署」。";
+      } else {
+        msgEl.textContent = "❌ 讀取失敗：" + (data.message || "請確認 Apps Script 已更新為最新版並重新部署（新版本）。");
+      }
       return;
     }
     cloudSubmissionsCache = data.records || [];
-    if (cloudSubmissionsCache.length === 0) {
-      msgEl.style.color = "var(--muted)";
-      msgEl.textContent = "目前雲端「成績紀錄」尚無任何正式考卷。";
-      wrapEl.innerHTML = "";
-      return;
-    }
-    msgEl.style.color = "var(--green)";
-    msgEl.textContent = `✅ 已載入 ${cloudSubmissionsCache.length} 份雲端正式考卷，點擊右側「✍️ 調閱批改」即可進行問答／申論題人工閱卷。`;
-
-    let rowsHtml = cloudSubmissionsCache.map((rec, i) => {
-      const reviewed = rec.mode.includes("已人工閱卷") || rec.manualDelta !== 0;
-      const badge = reviewed
-        ? '<span class="badge b-green">已閱卷</span>'
-        : '<span class="badge b-amber">待閱卷</span>';
-      const deltaStr = rec.manualDelta > 0 ? `+${rec.manualDelta}` : `${rec.manualDelta}`;
-      return `
-        <tr>
-          <td>${rec.row}</td>
-          <td style="white-space:nowrap;">${escapeHtml(rec.time)}</td>
-          <td><b>${escapeHtml(rec.name)}</b><br><small style="color:var(--muted);">${escapeHtml(rec.empId)}</small></td>
-          <td>${escapeHtml(rec.unit)}</td>
-          <td>${escapeHtml(rec.mode)} ${badge}</td>
-          <td>${rec.objScore}</td>
-          <td>${rec.subjScore}</td>
-          <td style="font-weight:700; color:${rec.manualDelta >= 0 ? 'var(--green)' : 'var(--red)'};">${deltaStr}</td>
-          <td style="font-weight:800; color:var(--navy); font-size:14.5px;">${rec.finalScore}</td>
-          <td><button class="btn btn-primary btn-sm" onclick="openCloudPaper(${i})">✍️ 調閱批改</button></td>
-        </tr>`;
-    }).join("");
-
-    wrapEl.innerHTML = `
-      <table class="study-table" style="font-size:13px; margin-top:4px;">
-        <thead>
-          <tr>
-            <th>列號</th><th>交卷時間</th><th>應考人／員編</th><th>單位</th><th>模式／狀態</th>
-            <th>客觀題</th><th>主觀預評</th><th>人工加減</th><th>最終核定</th><th>操作</th>
-          </tr>
-        </thead>
-        <tbody>${rowsHtml}</tbody>
-      </table>`;
+    renderCloudSubmissionsTable();
   } catch (err) {
     msgEl.style.color = "var(--red)";
     msgEl.textContent = "⚠️ 無法連線至雲端試算表，請確認 Apps Script 已更新最新版 Code.gs 並以「新版本」重新部署（誰可以存取：所有人）。";
   } finally {
     btn.disabled = false;
-    btn.textContent = "🔄 載入雲端正式考卷清單";
+    btn.textContent = "🔄 載入／查詢雲端考卷";
   }
+}
+
+function renderCloudSubmissionsTable() {
+  const msgEl = document.getElementById("cloud-grading-msg");
+  const wrapEl = document.getElementById("cloud-submissions-table-wrap");
+  if (!cloudSubmissionsCache || cloudSubmissionsCache.length === 0) {
+    msgEl.style.color = "var(--muted)";
+    msgEl.textContent = "目前雲端「成績紀錄」尚無任何正式考卷。";
+    wrapEl.innerHTML = "";
+    return;
+  }
+  const kw = ((document.getElementById("cloud-filter-empid") || {}).value || "").trim().toLowerCase();
+  const matched = cloudSubmissionsCache
+    .map((rec, origIdx) => ({ rec, origIdx }))
+    .filter(({ rec }) => !kw || rec.empId.toLowerCase().includes(kw) || rec.name.toLowerCase().includes(kw) || rec.unit.toLowerCase().includes(kw));
+
+  if (matched.length === 0) {
+    msgEl.style.color = "var(--amber)";
+    msgEl.textContent = `查無符合「${kw}」的雲端考卷（共 ${cloudSubmissionsCache.length} 份考卷）。`;
+    wrapEl.innerHTML = "";
+    return;
+  }
+  msgEl.style.color = "var(--green)";
+  msgEl.textContent = kw
+    ? `✅ 篩選結果：共找到 ${matched.length} 份符合「${kw}」之考卷（總計 ${cloudSubmissionsCache.length} 份）。`
+    : `✅ 已載入 ${cloudSubmissionsCache.length} 份雲端正式考卷，點擊右側「✍️ 調閱批改」即可進行問答／申論題人工閱卷。`;
+
+  let rowsHtml = matched.map(({ rec, origIdx }) => {
+    const reviewed = rec.mode.includes("已人工閱卷") || rec.manualDelta !== 0;
+    const badge = reviewed
+      ? '<span class="badge b-green">已閱卷</span>'
+      : '<span class="badge b-amber">待閱卷</span>';
+    const deltaStr = rec.manualDelta > 0 ? `+${rec.manualDelta}` : `${rec.manualDelta}`;
+    return `
+      <tr>
+        <td>${rec.row}</td>
+        <td style="white-space:nowrap;">${escapeHtml(rec.time)}</td>
+        <td><b>${escapeHtml(rec.name)}</b><br><small style="color:var(--muted);">${escapeHtml(rec.empId)}</small></td>
+        <td>${escapeHtml(rec.unit)}</td>
+        <td>${escapeHtml(rec.mode)} ${badge}</td>
+        <td>${rec.objScore}</td>
+        <td>${rec.subjScore}</td>
+        <td style="font-weight:700; color:${rec.manualDelta >= 0 ? 'var(--green)' : 'var(--red)'};">${deltaStr}</td>
+        <td style="font-weight:800; color:var(--navy); font-size:14.5px;">${rec.finalScore}</td>
+        <td><button class="btn btn-primary btn-sm" onclick="openCloudPaper(${origIdx})">✍️ 調閱批改</button></td>
+      </tr>`;
+  }).join("");
+
+  wrapEl.innerHTML = `
+    <table class="study-table" style="font-size:13px; margin-top:4px;">
+      <thead>
+        <tr>
+          <th>列號</th><th>交卷時間</th><th>應考人／員編</th><th>單位</th><th>模式／狀態</th>
+          <th>客觀題</th><th>主觀預評</th><th>人工加減</th><th>最終核定</th><th>操作</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>`;
 }
 
 function openCloudPaper(cacheIdx) {
