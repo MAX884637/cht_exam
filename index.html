@@ -1,605 +1,6 @@
 <!DOCTYPE html>
-<html lang="zh-Hant"><style>.app-crx-show-flight-price-compare {
-  width: 320px;
-  overflow: hidden;
-  position: fixed;
-  border-radius: 8px;
-  right: 20px;
-  top: 20px;
-  background: #fff;
-  z-index: 999;
-  box-shadow: 0px 8px 16px 0px rgba(69, 88, 115, 0.12);
-  color: #8592a6;
-  font-size: 14px;
-  font-weight: normal;
-  letter-spacing: 0px;
-  font-family: system-ui;
-  text-align: left;
-}
-.app-crx-show-flight-price-compare .flex,
-.app-crx-show-flight-price-compare .flex-column,
-.app-crx-show-flight-price-compare .v-center,
-.app-crx-show-flight-price-compare .h-center,
-.app-crx-show-flight-price-compare .flex-column-center,
-.app-crx-show-flight-price-compare .flex-center {
-  display: -webkit-flex;
-  display: flex;
-}
-.app-crx-show-flight-price-compare .flex1 {
-  flex: 1 1 auto;
-}
-.app-crx-show-flight-price-compare .h-flex-center,
-.app-crx-show-flight-price-compare .h-center,
-.app-crx-show-flight-price-compare .flex-column-center,
-.app-crx-show-flight-price-compare .flex-center {
-  -webkit-justify-content: center;
-  justify-content: center;
-}
-.app-crx-show-flight-price-compare .v-flex-center,
-.app-crx-show-flight-price-compare .v-center,
-.app-crx-show-flight-price-compare .flex-center {
-  -webkit-align-items: center;
-  align-items: center;
-}
-.app-crx-show-flight-price-compare .flex-between {
-  justify-content: space-between;
-}
-.app-crx-show-flight-price-compare .flex-column {
-  flex-direction: column;
-}
-.app-crx-show-flight-price-compare .flex-column-center {
-  flex-direction: column;
-}
-.app-crx-show-flight-price-compare .ml-4 {
-  margin-left: 4px;
-}
-.app-crx-show-flight-price-compare .mr-4 {
-  margin-right: 4px;
-}
-.app-crx-show-flight-price-compare .mr-16 {
-  margin-right: 16px;
-}
-.app-crx-show-flight-price-compare .ft-12 {
-  font-size: 12px;
-  line-height: 18px;
-}
-.app-crx-show-flight-price-compare .align-center {
-  align-items: center;
-}
-.app-crx-show-flight-price-compare .justify-around {
-  justify-content: space-around;
-}
-.app-crx-show-flight-price-compare .flex-wrap {
-  flex-wrap: wrap;
-}
-.app-crx-show-flight-price-compare .color-black {
-  color: #0f294d;
-}
-.app-crx-show-flight-price-compare .color-cyan {
-  color: #06aebd;
-}
-.app-crx-show-flight-price-compare .flex {
-  display: flex;
-}
-.app-crx-show-flight-price-compare .color-tertiaryBlack {
-  color: #8592a6;
-}
-.app-crx-show-flight-price-compare .color-brandBlue {
-  color: #3264ff;
-}
-.app-crx-show-flight-price-compare .f-bold {
-  font-weight: bold;
-}
-.app-crx-show-flight-price-compare .mt-4 {
-  margin-top: 4px;
-}
-.app-crx-show-flight-price-compare .mb-4 {
-  margin-bottom: 4px;
-}
-.app-crx-show-flight-price-compare .f-12 {
-  font-size: 12px;
-}
-.app-crx-show-flight-price-compare .divider {
-  width: 100%;
-  height: 1px;
-  background-color: #dadfe6;
-  transform: scaleY(0.5);
-}
-.app-crx-show-flight-price-compare .mh-8 {
-  margin-top: 8px;
-  margin-bottom: 8px;
-}
-.app-crx-show-flight-price-compare .mh-16 {
-  margin-top: 16px;
-  margin-bottom: 16px;
-}
-.app-crx-show-flight-price-compare .mt-8 {
-  margin-top: 8px;
-}
-.app-crx-show-flight-price-compare .mt-16 {
-  margin-top: 16px;
-}
-.app-crx-show-flight-price-compare .mb-8 {
-  margin-bottom: 8px;
-}
-.app-crx-show-flight-price-compare .header-wrapper {
-  display: flex;
-  align-items: center;
-  margin: 16px 16px 0;
-}
-.app-crx-show-flight-price-compare .header-wrapper.bold {
-  justify-content: flex-start;
-}
-.app-crx-show-flight-price-compare .header-wrapper.bold .header-text {
-  font-size: 16px;
-}
-.app-crx-show-flight-price-compare .header-wrapper .header-icon {
-  width: 44px;
-  height: 44px;
-}
-.app-crx-show-flight-price-compare .header-wrapper .header-icon .img {
-  transform: scale(0.5, 0.5);
-  max-width: 100%;
-  border-radius: 50%;
-}
-.app-crx-show-flight-price-compare .header-wrapper .header-text {
-  color: #3264ff;
-  font-size: 14px;
-  text-align: center;
-  font-weight: bold;
-  height: 22px;
-  letter-spacing: 0px;
-  line-height: 22px;
-}
-.app-crx-show-flight-price-compare .header-wrapper .header-close {
-  cursor: pointer;
-  position: absolute;
-  right: 6px;
-  top: 6px;
-}
-.app-crx-show-flight-price-compare .header-wrapper .header-close span {
-  text-align: center;
-  color: #ced2d9;
-  font-size: 22px;
-}
-.app-crx-show-flight-price-compare .header-wrapper .header-close path {
-  fill: #8592a6;
-}
-.app-crx-show-flight-price-compare .flex {
-  display: flex;
-}
-.app-crx-show-flight-price-compare .color-tertiaryBlack {
-  color: #8592a6;
-}
-.app-crx-show-flight-price-compare .color-brandBlue {
-  color: #3264ff;
-}
-.app-crx-show-flight-price-compare .f-bold {
-  font-weight: bold;
-}
-.app-crx-show-flight-price-compare .mt-4 {
-  margin-top: 4px;
-}
-.app-crx-show-flight-price-compare .mb-4 {
-  margin-bottom: 4px;
-}
-.app-crx-show-flight-price-compare .f-12 {
-  font-size: 12px;
-}
-.app-crx-show-flight-price-compare .divider {
-  width: 100%;
-  height: 1px;
-  background-color: #dadfe6;
-  transform: scaleY(0.5);
-}
-.app-crx-show-flight-price-compare .mh-8 {
-  margin-top: 8px;
-  margin-bottom: 8px;
-}
-.app-crx-show-flight-price-compare .mh-16 {
-  margin-top: 16px;
-  margin-bottom: 16px;
-}
-.app-crx-show-flight-price-compare .mt-8 {
-  margin-top: 8px;
-}
-.app-crx-show-flight-price-compare .mt-16 {
-  margin-top: 16px;
-}
-.app-crx-show-flight-price-compare .mb-8 {
-  margin-bottom: 8px;
-}
-.app-crx-show-flight-price-compare .flightdetail-wrapper {
-  border-radius: 0px 0px 4px 4px;
-}
-.app-crx-show-flight-price-compare .tags {
-  display: flex;
-  font-size: 12px;
-}
-.app-crx-show-flight-price-compare .tags .flight-tag {
-  background-color: rgba(50, 100, 255, 0.08);
-  color: #3264ff;
-  padding: 4px;
-  flex: 1;
-  text-align: center;
-  font-weight: bold;
-  letter-spacing: 0px;
-  line-height: 18px;
-  border-radius: 4px 4px 0px 0px;
-}
-.app-crx-show-flight-price-compare .tags .compare-tag {
-  padding: 2px 4px;
-  background: rgba(50, 100, 255, 0.08);
-  color: #3264ff;
-  border-radius: 1px;
-}
-.app-crx-show-flight-price-compare .flightdetail {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.app-crx-show-flight-price-compare .flightdetail .from-wrapper .date,
-.app-crx-show-flight-price-compare .flightdetail .to-wrapper .date {
-  margin-bottom: 4px;
-}
-.app-crx-show-flight-price-compare .flightdetail .from-wrapper .time,
-.app-crx-show-flight-price-compare .flightdetail .to-wrapper .time {
-  color: #0f294d;
-  font-weight: 700;
-  font-size: 16px;
-  margin-bottom: 4px;
-}
-.app-crx-show-flight-price-compare .flightdetail .to-wrapper {
-  text-align: right;
-}
-.app-crx-show-flight-price-compare .flightdetail-wrapper {
-  background-color: #f5f7fa;
-  padding: 8px;
-}
-.app-crx-show-flight-price-compare .flightdetail-wrapper .airplane-icon-wrapper .airline-dashed {
-  width: 80px;
-  height: 2px;
-  background-color: #dadfe6;
-  position: relative;
-}
-.app-crx-show-flight-price-compare .flightdetail-wrapper .airplane-icon-wrapper .airline-dashed::before,
-.app-crx-show-flight-price-compare .flightdetail-wrapper .airplane-icon-wrapper .airline-dashed::after {
-  content: '';
-  display: block;
-  width: 4px;
-  height: 4px;
-  position: absolute;
-  top: -1px;
-  background-color: #dadfe6;
-}
-.app-crx-show-flight-price-compare .flightdetail-wrapper .airplane-icon-wrapper .airline-dashed::before {
-  left: 0;
-}
-.app-crx-show-flight-price-compare .flightdetail-wrapper .airplane-icon-wrapper .airline-dashed::after {
-  right: 0;
-}
-.app-crx-show-flight-price-compare .flightdetail-wrapper .airplane-icon-wrapper img {
-  height: 32px;
-  width: 32px;
-}
-.app-crx-show-flight-price-compare .flightdetail-wrapper .passangerInfo {
-  margin-top: 8px;
-}
-.app-crx-show-flight-price-compare .flightdetail-wrapper .passangerInfo path {
-  fill: #06aebd !important;
-}
-.app-crx-show-flight-price-compare .flex {
-  display: flex;
-}
-.app-crx-show-flight-price-compare .color-tertiaryBlack {
-  color: #8592a6;
-}
-.app-crx-show-flight-price-compare .color-brandBlue {
-  color: #3264ff;
-}
-.app-crx-show-flight-price-compare .f-bold {
-  font-weight: bold;
-}
-.app-crx-show-flight-price-compare .mt-4 {
-  margin-top: 4px;
-}
-.app-crx-show-flight-price-compare .mb-4 {
-  margin-bottom: 4px;
-}
-.app-crx-show-flight-price-compare .f-12 {
-  font-size: 12px;
-}
-.app-crx-show-flight-price-compare .divider {
-  width: 100%;
-  height: 1px;
-  background-color: #dadfe6;
-  transform: scaleY(0.5);
-}
-.app-crx-show-flight-price-compare .mh-8 {
-  margin-top: 8px;
-  margin-bottom: 8px;
-}
-.app-crx-show-flight-price-compare .mh-16 {
-  margin-top: 16px;
-  margin-bottom: 16px;
-}
-.app-crx-show-flight-price-compare .mt-8 {
-  margin-top: 8px;
-}
-.app-crx-show-flight-price-compare .mt-16 {
-  margin-top: 16px;
-}
-.app-crx-show-flight-price-compare .mb-8 {
-  margin-bottom: 8px;
-}
-.app-crx-show-flight-price-compare .flightinfo-wrapper {
-  max-height: 50vh;
-  overflow: auto;
-}
-.app-crx-show-flight-price-compare .flightinfo-wrapper .compare-tag {
-  font-size: 14px;
-  color: #455873;
-  margin-top: 8px;
-}
-.app-crx-show-flight-price-compare .flightinfo-wrapper .compare-tag span {
-  color: #F94C86;
-  font-weight: bold;
-}
-.app-crx-show-flight-price-compare .flightinfo-wrapper .compare-tag.higher span {
-  color: #06aebd;
-}
-.app-crx-show-flight-price-compare .flex {
-  display: flex;
-}
-.app-crx-show-flight-price-compare .color-tertiaryBlack {
-  color: #8592a6;
-}
-.app-crx-show-flight-price-compare .color-brandBlue {
-  color: #3264ff;
-}
-.app-crx-show-flight-price-compare .f-bold {
-  font-weight: bold;
-}
-.app-crx-show-flight-price-compare .mt-4 {
-  margin-top: 4px;
-}
-.app-crx-show-flight-price-compare .mb-4 {
-  margin-bottom: 4px;
-}
-.app-crx-show-flight-price-compare .f-12 {
-  font-size: 12px;
-}
-.app-crx-show-flight-price-compare .divider {
-  width: 100%;
-  height: 1px;
-  background-color: #dadfe6;
-  transform: scaleY(0.5);
-}
-.app-crx-show-flight-price-compare .mh-8 {
-  margin-top: 8px;
-  margin-bottom: 8px;
-}
-.app-crx-show-flight-price-compare .mh-16 {
-  margin-top: 16px;
-  margin-bottom: 16px;
-}
-.app-crx-show-flight-price-compare .mt-8 {
-  margin-top: 8px;
-}
-.app-crx-show-flight-price-compare .mt-16 {
-  margin-top: 16px;
-}
-.app-crx-show-flight-price-compare .mb-8 {
-  margin-bottom: 8px;
-}
-.app-crx-show-flight-price-compare .compare-wrapper {
-  margin: 0 16px 8px;
-}
-.app-crx-show-flight-price-compare .compare-wrapper .book-btn {
-  background: #3264ff;
-  border-radius: 2px;
-  height: 38px;
-  width: 100%;
-  cursor: pointer;
-  border: none;
-  outline: none;
-  color: #ffffff;
-  font-size: 16px;
-  font-weight: 400;
-  letter-spacing: 0px;
-  text-align: center;
-}
-.app-crx-show-flight-price-compare .compare-wrapper .book-btn:hover {
-  background-color: #2D5AE5;
-}
-.app-crx-show-flight-price-compare .flex {
-  display: flex;
-}
-.app-crx-show-flight-price-compare .color-tertiaryBlack {
-  color: #8592a6;
-}
-.app-crx-show-flight-price-compare .color-brandBlue {
-  color: #3264ff;
-}
-.app-crx-show-flight-price-compare .f-bold {
-  font-weight: bold;
-}
-.app-crx-show-flight-price-compare .mt-4 {
-  margin-top: 4px;
-}
-.app-crx-show-flight-price-compare .mb-4 {
-  margin-bottom: 4px;
-}
-.app-crx-show-flight-price-compare .f-12 {
-  font-size: 12px;
-}
-.app-crx-show-flight-price-compare .divider {
-  width: 100%;
-  height: 1px;
-  background-color: #dadfe6;
-  transform: scaleY(0.5);
-}
-.app-crx-show-flight-price-compare .mh-8 {
-  margin-top: 8px;
-  margin-bottom: 8px;
-}
-.app-crx-show-flight-price-compare .mh-16 {
-  margin-top: 16px;
-  margin-bottom: 16px;
-}
-.app-crx-show-flight-price-compare .mt-8 {
-  margin-top: 8px;
-}
-.app-crx-show-flight-price-compare .mt-16 {
-  margin-top: 16px;
-}
-.app-crx-show-flight-price-compare .mb-8 {
-  margin-bottom: 8px;
-}
-.m-chromePluginV2__content-leftimg {
-  width: 66px;
-  height: 16px;
-  background-size: cover;
-}
-.m-chromePluginV2__content-leftimg-wrapper {
-  width: 66px;
-  height: 16px;
-}
-.m-chromePluginV2__price-item {
-  justify-content: flex-end;
-  flex: 1;
-  text-align: center;
-}
-.m-chromePluginV2__price-text {
-  word-break: break-all;
-  width: 100%;
-}
-.m-chromePluginV2__price-otherbar,
-.m-chromePluginV2__price-tripbar,
-.m-chromePluginV2__price-tripbar-loading {
-  width: 32px;
-  border-radius: 4px 4px 0 0;
-}
-.m-chromePluginV2__price-otherbar {
-  height: 60px;
-  background: rgba(50, 100, 255, 0.32);
-}
-.m-chromePluginV2__price-tripbar {
-  height: 40px;
-  background: #3264ff;
-}
-.m-chromePluginV2__price-tripbar-loading {
-  height: 60px;
-  background: #3264ff;
-}
-.app-crx-show-flight-price-compare .loading-wrapper .loading-text {
-  padding: 0 16px 16px;
-}
-.app-crx-show-flight-price-compare .loading-wrapper .header-icon {
-  width: 16px;
-  height: 16px;
-}
-.app-crx-show-flight-price-compare .loading-wrapper .header-icon path {
-  fill: #3264FF !important;
-}
-.app-crx-show-flight-price-compare .loading-wrapper .loading-loadgif {
-  display: flex;
-  flex-direction: column;
-  margin-left: 4px;
-  justify-content: center;
-  align-items: center;
-}
-.app-crx-show-flight-price-compare .noflight-wrapper .noflight-text {
-  margin-top: 4px;
-  overflow: hidden;
-  color: #455873;
-  font-size: 13px;
-  font-weight: normal;
-  letter-spacing: 0px;
-  line-height: 18px;
-  width: 288px;
-  margin: 0 16px 16px 16px;
-}
-.app-crx-show-flight-price-compare .flex {
-  display: flex;
-}
-.app-crx-show-flight-price-compare .color-tertiaryBlack {
-  color: #8592a6;
-}
-.app-crx-show-flight-price-compare .color-brandBlue {
-  color: #3264ff;
-}
-.app-crx-show-flight-price-compare .f-bold {
-  font-weight: bold;
-}
-.app-crx-show-flight-price-compare .mt-4 {
-  margin-top: 4px;
-}
-.app-crx-show-flight-price-compare .mb-4 {
-  margin-bottom: 4px;
-}
-.app-crx-show-flight-price-compare .f-12 {
-  font-size: 12px;
-}
-.app-crx-show-flight-price-compare .divider {
-  width: 100%;
-  height: 1px;
-  background-color: #dadfe6;
-  transform: scaleY(0.5);
-}
-.app-crx-show-flight-price-compare .mh-8 {
-  margin-top: 8px;
-  margin-bottom: 8px;
-}
-.app-crx-show-flight-price-compare .mh-16 {
-  margin-top: 16px;
-  margin-bottom: 16px;
-}
-.app-crx-show-flight-price-compare .mt-8 {
-  margin-top: 8px;
-}
-.app-crx-show-flight-price-compare .mt-16 {
-  margin-top: 16px;
-}
-.app-crx-show-flight-price-compare .mb-8 {
-  margin-bottom: 8px;
-}
-.app-crx-show-flight-price-compare .welcome-inject-wrapper {
-  color: #fff;
-  background: #3264ff;
-}
-.app-crx-show-flight-price-compare .welcome-inject-wrapper .header-wrapper {
-  color: #fff;
-  background: #3264ff;
-}
-.app-crx-show-flight-price-compare .welcome-inject-wrapper .header-wrapper .header-icon .img {
-  display: none;
-}
-.app-crx-show-flight-price-compare .welcome-inject-wrapper .header-wrapper .header-text {
-  color: #fff;
-}
-.app-crx-show-flight-price-compare .welcome-inject-wrapper .header-wrapper .header-close span {
-  color: #fff;
-}
-.app-crx-show-flight-price-compare .welcome-inject-wrapper .content-1 {
-  margin: 16px 16px 8px 16px;
-}
-.app-crx-show-flight-price-compare .welcome-inject-wrapper .content-2 {
-  margin: 0 16px 8px 16px;
-}
-.app-crx-show-flight-price-compare .welcome-inject-wrapper .content-2 span {
-  text-decoration: underline;
-}
-.app-crx-show-flight-price-compare .welcome-inject-wrapper .trip-com-wrapper {
-  display: flex;
-  justify-content: flex-end;
-  padding: 0 24px 16px 24px;
-}
-.app-crx-show-flight-price-compare .welcome-inject-wrapper .trip-com-wrapper .trip-com-logo {
-  height: 18px;
-  width: 73px;
-}
-</style><div id="save-fly-plugin-inject-element"></div><head>
+<html lang="zh-Hant">
+<head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>中華電信｜現場查修人員寬頻維運線上測驗系統</title>
@@ -1019,12 +420,12 @@
       <div id="lec-A" class="lec-content">
         <h3>模組 A：FTTH 光纖原理、ONU 燈號與 LDM-F 迴路診斷</h3>
         <table class="study-table">
-          <tbody><tr><th>障礙類型</th><th>LDM-F 光損失特徵 (1310nm vs 1490nm)</th><th>誤碼 (BER) 與現場處置</th></tr>
+          <tr><th>障礙類型</th><th>LDM-F 光損失特徵 (1310nm vs 1490nm)</th><th>誤碼 (BER) 與現場處置</th></tr>
           <tr><td><b>光纖彎曲障礙</b></td><td>下行 (1490nm) 損失 <b>&gt;&gt;</b> 上行 (1310nm) 損失</td><td>長波長模場直徑大易逸散；用<b>紅光筆 (VFL)</b> 查收容處/束緊處溢出點並重新收容。</td></tr>
           <tr><td><b>接頭對準錯開/間隙</b></td><td>上行 (1310nm) 損失 <b>&gt;</b> 下行 (1490nm) 損失</td><td>短波長模場直徑窄耦合差；清潔端面、重插到底或剪斷重做組合式接頭 (FAC)。</td></tr>
           <tr><td><b>接頭光反射干擾</b></td><td>光損僅增 <b>0.3～1 dB</b>（難靠功率計察覺）</td><td>誤碼暴增！近 ONU 傷<b>上行誤碼</b>、近 OLT 傷<b>下行誤碼</b>；無塵清潔、重做接頭或改 SC/APC。</td></tr>
           <tr><td><b>流氓 ONU (Rogue)</b></td><td>OLT 接收光功率異常<b>過高</b>（能量累加）</td><td>同 PON Port 多戶高頻率 LOS、高上行誤碼；機房先 Lock，無效則現場光化箱二分法拔跳線定位。</td></tr>
-        </tbody></table>
+        </table>
         <div class="grid-2">
           <div>
             <b>Nokia ONU 面板關鍵燈號</b>
@@ -1062,14 +463,14 @@
       <div id="lec-C" class="lec-content" style="display:none;">
         <h3>模組 C：IP 網路障礙排除、雙工／MTU 與企業 E-Line VPN</h3>
         <table class="study-table">
-          <tbody><tr><th>常見障礙</th><th>指令 / 現象特徵</th><th>現場處置與解法</th></tr>
+          <tr><th>常見障礙</th><th>指令 / 現象特徵</th><th>現場處置與解法</th></tr>
           <tr><td><b>雙工不匹配</b></td><td>Link 亮但極慢；半雙工端大量 <code>Late Collision</code>、全雙工端大量 <code>CRC</code></td><td>對齊兩端速率與雙工（Auto/Auto）；1000M 掉包可先降 100M 測試。</td></tr>
           <tr><td><b>廣播風暴</b></td><td>LAN 燈極高頻狂閃、全區網癱瘓（無網管 Switch 形成 Loop）</td><td>拔除造成迴圈之網路線，建議更換支援 STP 之交換器。</td></tr>
           <tr><td><b>DNS Relay 異常</b></td><td><code>ping 168.95.1.1</code> 通，但網頁全打不開、<code>nslookup</code> 逾時</td><td>關閉分享器 DNS Relay 功能，或於電腦手動設 DNS（168.95.1.1 / 8.8.8.8）。</td></tr>
           <tr><td><b>ARP 病毒攻擊</b></td><td><code>arp -a</code> 出現多個不同 IP 指向同一個異常 MAC</td><td><code>arp -d</code> 清除並以 <code>arp -s</code> 靜態綁定閘道應急，隔離中毒主機；交換器啟用 DAI。</td></tr>
           <tr><td><b>VPN/FTP MTU 瓶頸</b></td><td>小檔正常大檔卡死；<code>ping -l 1472 -f</code> 回應「需要切割但已設 DF」</td><td>調降路由器或電腦介面 MTU（<code>netsh interface ipv4 set subinterface ... mtu=1400</code>）。</td></tr>
           <tr><td><b>E-Line 路由失效</b></td><td>CE-1 可 Ping 通 CE-2，但 OSPF(224.0.0.5)/RIPv2(224.0.0.9) 不通</td><td>部分 VDSL/VTU-R 過濾 L2 Multicast；更換設備或 CE 改用 Unicast <code>neighbor</code> 模式。</td></tr>
-        </tbody></table>
+        </table>
       </div>
 
       <div id="lec-D" class="lec-content" style="display:none;">
@@ -1105,7 +506,7 @@
         所有原始講義皆已同步至 Google 雲端硬碟。點選下方任一講義的「<b>線上閱讀</b>」即可直接在網頁內展開預覽，或點選「<b>另開新頁</b>」下載查閱。
       </p>
       <div class="pdf-grid" id="cloud-pdf-grid"></div>
-      <div class="pdf-viewer-wrap" id="pdf-viewer-wrap" style="display: none;">
+      <div class="pdf-viewer-wrap" id="pdf-viewer-wrap">
         <div class="pdf-viewer-bar">
           <span id="pdf-viewer-title">講義預覽</span>
           <div style="display:flex; gap:8px;">
@@ -1202,12 +603,14 @@
 
   <!-- ==================== TAB 3: 正式測驗考場（密碼鎖定） ==================== -->
   <section id="tab-formal" class="tab-panel">
-    <div id="formal-lock-view" class="lock-box" style="display: block;">
+    <div id="formal-lock-view" class="lock-box">
       <div class="lock-icon">🔒</div>
       <h2 style="justify-content:center; margin:0 0 6px;">正式測驗考場目前未開放</h2>
-      <p id="formal-lock-desc" style="font-size:13.8px; color:var(--muted); margin:0;">正式測驗考場平時不開放。<br>請輸入您的<b>「員工編號」</b>作為開啟密碼，系統將自動核對雲端名單並帶出姓名與單位（平時練習請至「🎯 模擬考練習」）。</p>
+      <p id="formal-lock-desc" style="font-size:13.8px; color:var(--muted); margin:0;">
+        正式測驗考場平時不開放。<br>請輸入您的<b>「員工編號」</b>作為開啟密碼，系統將自動核對雲端名單並帶出姓名與單位（平時練習請至「🎯 模擬考練習」）。
+      </p>
       <div class="lock-input-group">
-        <input type="password" id="formal-pass-input" placeholder="請輸入員工編號（作為開啟密碼）" onkeydown="if(event.key==='Enter') unlockFormalExam()">
+        <input type="password" id="formal-pass-input" placeholder="請輸入員工編號（開啟密碼）" onkeydown="if(event.key==='Enter') unlockFormalExam()">
         <button class="btn btn-primary" id="btn-formal-unlock" onclick="unlockFormalExam()" style="white-space:nowrap;">🔓 驗證員編並開啟考場</button>
       </div>
       <div class="lock-error" id="formal-pass-err"></div>
@@ -1236,11 +639,7 @@
 
       <div class="blueprint-box">
         <div style="font-weight:800; color:var(--navy); font-size:14.5px; margin-bottom:6px;">📋 本次正式測驗命題規格（由考官統一設定）</div>
-        <div id="formal-blueprint-summary" style="font-size:13.5px; color:#334155;">
-    • <b>難度課綱</b>：<span class="badge b-amber">中級</span>　｜　<b>總題數</b>：32 題　｜　<b>滿分</b>：100 分　｜　<b>限時</b>：60 分鐘<br>
-    • <b>題型配比</b>：是非 10題(×2)、單選 10題(×2)、複選 5題(×2)、問答 4題(×5)、申論 3題(×10)<br>
-    • <b>給分規則</b>：問答／申論採關鍵概念比例部份給分；複選固定全對給分
-  </div>
+        <div id="formal-blueprint-summary" style="font-size:13.5px; color:#334155;"></div>
       </div>
 
       <button class="btn btn-green" onclick="startFormalExam()" style="font-size:16px; padding:13px 28px;">🚀 確認資料並開始正式測驗</button>
@@ -1323,36 +722,56 @@
 
   <!-- ==================== TAB 5: 考官設定介面 ==================== -->
   <section id="tab-admin" class="tab-panel">
-    <div id="admin-lock-view" class="lock-box" style="display: block;">
+    <div id="admin-lock-view" class="lock-box">
       <div class="lock-icon admin">🛡️</div>
       <h2 style="justify-content:center; margin:0 0 6px;">考官設定介面登入</h2>
       <p style="font-size:13.8px; color:var(--muted); margin:0;">
-        此區供監考官與主管設定<b>考試密碼、難度分級、各題型題數配分、考試時間、Google Sheets 雲端串接</b>及檢索 150 題庫。
+        <b>系統管理者</b>：員編留白，直接輸入系統管理者密碼登入。<br>
+        <b>多名考官</b>：輸入您的「<b>員工編號</b>」與「<b>個人密碼</b>」，系統將自動核對雲端「考官名單」。
       </p>
-      <div class="lock-input-group">
-        <input type="password" id="admin-pass-input" placeholder="請輸入考官登入密碼" onkeydown="if(event.key==='Enter') unlockAdmin()">
-        <button class="btn btn-primary" onclick="unlockAdmin()" style="white-space:nowrap;">🔑 登入後台</button>
+      <div style="margin-top:14px;">
+        <input type="text" id="admin-empid-input" placeholder="考官員工編號（系統管理者請留白）" onkeydown="if(event.key==='Enter') document.getElementById('admin-pass-input').focus()" style="margin-bottom:8px;">
+        <div class="lock-input-group" style="margin-top:0;">
+          <input type="password" id="admin-pass-input" placeholder="請輸入登入密碼" onkeydown="if(event.key==='Enter') unlockAdmin()">
+          <button class="btn btn-primary" id="btn-admin-unlock" onclick="unlockAdmin()" style="white-space:nowrap;">🔑 登入後台</button>
+        </div>
       </div>
       <div class="lock-error" id="admin-pass-err"></div>
     </div>
 
-    <div id="admin-panel-view" style="display: none;">
+    <div id="admin-panel-view" style="display:none;">
       <div class="card">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:14px;">
-          <h2 style="margin:0;">⚙️ 考官設定介面（密碼與正式測驗命題控制）</h2>
+          <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
+            <h2 style="margin:0;">⚙️ 後台設定介面（密碼與正式測驗命題控制）</h2>
+            <span id="admin-role-badge" class="badge b-navy" style="font-size:12.5px; padding:4px 10px;"></span>
+          </div>
           <div style="display:flex; flex-wrap:wrap; gap:8px;">
             <button class="btn btn-green btn-sm" onclick="saveAdminConfig(true)">✅ 確認並同步至正式考場</button>
-            <button class="btn btn-outline btn-sm" onclick="resetAdminDefaults()">↺ 還原預設值</button>
-            <button class="btn btn-red btn-sm" onclick="lockAdmin()">🔒 登出考官介面</button>
+            <button class="btn btn-outline btn-sm" id="btn-reset-defaults" onclick="resetAdminDefaults()">↺ 還原預設值</button>
+            <button class="btn btn-red btn-sm" onclick="lockAdmin()">🔒 登出後台</button>
           </div>
         </div>
         <div id="admin-sync-banner" style="background:#F0FDF4; border:1.5px solid #86EFAC; color:#166534; padding:10px 14px; border-radius:8px; font-size:13.2px; font-weight:700; margin-bottom:14px;"></div>
 
         <h3>1️⃣ 密碼與考場權限管理</h3>
         <div class="form-row">
-          <div>
-            <label>考官設定介面登入密碼（預設：@CHT19762247）</label>
+          <div id="wrap-admin-pass">
+            <label>👑 系統管理者登入密碼（預設：@CHT19762247）</label>
             <input type="text" id="cfg-admin-pass" placeholder="@CHT19762247">
+          </div>
+          <div id="wrap-examiner-pass">
+            <label>🛡️ 備用共用考官密碼（預設：CHT8888・無網路時使用）</label>
+            <input type="text" id="cfg-examiner-pass" placeholder="CHT8888">
+          </div>
+          <div id="examiner-self-pwd-box" style="display:none; grid-column: span 2; background:#EFF6FF; border:1.5px solid #93C5FD; border-radius:8px; padding:12px 14px;">
+            <div style="font-weight:700; font-size:13.5px; color:var(--navy); margin-bottom:6px;">🔐 修改我的個人考官密碼（僅限本人・即時寫回雲端「考官名單」）</div>
+            <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+              <input type="password" id="self-new-pwd" placeholder="輸入新密碼（至少 4 碼）" style="width:200px; padding:7px 10px;">
+              <input type="password" id="self-new-pwd2" placeholder="再次確認新密碼" style="width:200px; padding:7px 10px;">
+              <button class="btn btn-blue btn-sm" id="btn-save-self-pwd" onclick="changeMyExaminerPassword()">💾 更新我的密碼</button>
+            </div>
+            <div id="self-pwd-msg" style="font-size:12.8px; font-weight:700; margin-top:6px; min-height:18px;"></div>
           </div>
           <div>
             <label>單機測試用密碼（傳統統一密碼模式，預設：CHT2026）</label>
@@ -1420,44 +839,44 @@
           <tbody>
             <tr>
               <td><b>是非題</b></td>
-              <td id="lim-tf">上限 14 題</td>
-              <td><input type="number" id="cnt-tf" min="0" oninput="recalcAdminBlueprint()" max="14"></td>
+              <td id="lim-tf">-</td>
+              <td><input type="number" id="cnt-tf" min="0" oninput="recalcAdminBlueprint()"></td>
               <td><input type="number" id="pts-tf" min="0" step="0.5" oninput="recalcAdminBlueprint()"></td>
-              <td id="sub-tf">20 分</td>
+              <td id="sub-tf">0</td>
             </tr>
             <tr>
               <td><b>單選題</b></td>
-              <td id="lim-sc">上限 13 題</td>
-              <td><input type="number" id="cnt-sc" min="0" oninput="recalcAdminBlueprint()" max="13"></td>
+              <td id="lim-sc">-</td>
+              <td><input type="number" id="cnt-sc" min="0" oninput="recalcAdminBlueprint()"></td>
               <td><input type="number" id="pts-sc" min="0" step="0.5" oninput="recalcAdminBlueprint()"></td>
-              <td id="sub-sc">20 分</td>
+              <td id="sub-sc">0</td>
             </tr>
             <tr>
               <td><b>複選題（固定全對給分）</b></td>
-              <td id="lim-mc">上限 7 題</td>
-              <td><input type="number" id="cnt-mc" min="0" oninput="recalcAdminBlueprint()" max="7"></td>
+              <td id="lim-mc">-</td>
+              <td><input type="number" id="cnt-mc" min="0" oninput="recalcAdminBlueprint()"></td>
               <td><input type="number" id="pts-mc" min="0" step="0.5" oninput="recalcAdminBlueprint()"></td>
-              <td id="sub-mc">10 分</td>
+              <td id="sub-mc">0</td>
             </tr>
             <tr>
               <td><b>問答題（支援部份給分）</b></td>
-              <td id="lim-qa">上限 13 題</td>
-              <td><input type="number" id="cnt-qa" min="0" oninput="recalcAdminBlueprint()" max="13"></td>
+              <td id="lim-qa">-</td>
+              <td><input type="number" id="cnt-qa" min="0" oninput="recalcAdminBlueprint()"></td>
               <td><input type="number" id="pts-qa" min="0" step="0.5" oninput="recalcAdminBlueprint()"></td>
-              <td id="sub-qa">20 分</td>
+              <td id="sub-qa">0</td>
             </tr>
             <tr>
               <td><b>申論題（支援部份給分）</b></td>
-              <td id="lim-es">上限 3 題</td>
-              <td><input type="number" id="cnt-es" min="0" oninput="recalcAdminBlueprint()" max="3"></td>
+              <td id="lim-es">-</td>
+              <td><input type="number" id="cnt-es" min="0" oninput="recalcAdminBlueprint()"></td>
               <td><input type="number" id="pts-es" min="0" step="0.5" oninput="recalcAdminBlueprint()"></td>
-              <td id="sub-es">30 分</td>
+              <td id="sub-es">0</td>
             </tr>
             <tr style="background:#EBF4FF; font-weight:800; color:var(--navy);">
               <td colspan="2">合計</td>
-              <td id="tot-cnt">32 題</td>
+              <td id="tot-cnt">0 題</td>
               <td>—</td>
-              <td id="tot-pts">100 分</td>
+              <td id="tot-pts">0 分</td>
             </tr>
           </tbody>
         </table>
@@ -1466,31 +885,137 @@
           <button class="btn btn-green" onclick="saveAdminConfig(true)" style="padding:9px 20px;">✅ 確認並同步至正式考場</button>
         </div>
 
-        <h3>4️⃣ Google Sheets 雲端成績試算表串接</h3>
-        <div class="form-row">
-          <div style="grid-column: span 2;">
-            <label>Google Apps Script Web App URL（結尾為 /exec）</label>
-            <input type="url" id="cfg-gas-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+        <div id="sysadmin-gas-section">
+          <h3>4️⃣ Google Sheets 雲端成績試算表串接（僅系統管理者可見）</h3>
+          <div class="form-row">
+            <div style="grid-column: span 2;">
+              <label>Google Apps Script Web App URL（結尾為 /exec）</label>
+              <input type="url" id="cfg-gas-url" placeholder="https://script.google.com/macros/s/AKfycb.../exec">
+            </div>
           </div>
         </div>
 
         <div style="display:flex; flex-wrap:wrap; align-items:center; gap:10px; margin-top:14px;">
           <button class="btn btn-green" onclick="saveAdminConfig(true)" style="padding:11px 22px;">✅ 確認儲存並同步至正式考場</button>
-          <button class="btn btn-blue" onclick="exportConfiguredHtml()" style="padding:11px 20px;">📤 匯出已套用設定之 index.html（供上架 Netlify）</button>
+          <button class="btn btn-blue" id="btn-export-html" onclick="exportConfiguredHtml()" style="padding:11px 20px;">📤 匯出已套用設定之 index.html（供上架 GitHub / Netlify）</button>
         </div>
         <div id="admin-save-msg" style="font-size:13.5px; color:var(--green); font-weight:700; margin-top:10px; min-height:22px;"></div>
 
-        <details style="margin-top:12px;">
+        <details id="sysadmin-codegs-details" style="margin-top:12px;">
           <summary style="cursor:pointer; font-weight:700; color:var(--navy); font-size:13.8px;">📖 展開查看：Google Apps Script 後端程式碼（Code.gs）</summary>
           <div style="margin-top:8px;">
             <button class="btn btn-sm btn-outline" onclick="copyGasCode()" style="margin-bottom:8px;">📋 一鍵複製 Code.gs</button>
-            <pre class="code-block" id="gas-code-block">// ===== 1. 雲端考生名單驗證 &amp; 考官調閱名單／考卷清單 =====
+            <pre class="code-block" id="gas-code-block">// ===== 1. 雲端考生／考官驗證、考官調閱名單／考卷 &amp; 動態講義題庫 =====
 function doGet(e) {
   try {
     var action = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.action) ? String(e.parameter.action).trim() : "";
     var ss = SpreadsheetApp.getActiveSpreadsheet();
 
-    // (A) 考官後台調閱「考生名單」
+    // (A) 驗證考官登入（考官名單工作表）
+    if (action === "verifyExaminer") {
+      var exId = String((e.parameter &amp;&amp; e.parameter.empId) || "").trim();
+      var exPass = String((e.parameter &amp;&amp; e.parameter.pass) || "").trim();
+      if (!exId || !exPass) return jsonOut({ status: "error", message: "請輸入考官員工編號與密碼。" });
+      var exSheet = getOrCreateExaminerSheet(ss);
+      if (exSheet.getLastRow() &lt; 2) return jsonOut({ status: "not_found", message: "雲端「考官名單」尚無任何考官資料。" });
+      var exRows = exSheet.getRange(2, 1, exSheet.getLastRow() - 1, 5).getValues();
+      for (var i = 0; i &lt; exRows.length; i++) {
+        var rId = String(exRows[i][0] || "").trim();
+        if (rId &amp;&amp; rId.toLowerCase() === exId.toLowerCase()) {
+          var rPass = String(exRows[i][3] || "").trim();
+          var rStat = String(exRows[i][4] || "啟用").trim();
+          if (rStat === "停用") return jsonOut({ status: "disabled", message: "此考官帳號已停用，請洽系統管理者。" });
+          if (rPass !== exPass) return jsonOut({ status: "wrong_pass", message: "考官密碼錯誤！" });
+          return jsonOut({
+            status: "ok",
+            row: i + 2,
+            empId: rId,
+            name: String(exRows[i][1] || "").trim(),
+            unit: String(exRows[i][2] || "").trim()
+          });
+        }
+      }
+      return jsonOut({ status: "not_found", message: "查無此考官員工編號，請洽系統管理者。" });
+    }
+
+    // (B) 系統管理者調閱「考官名單」
+    if (action === "listExaminers") {
+      var exSheet2 = getOrCreateExaminerSheet(ss);
+      if (exSheet2.getLastRow() &lt; 2) return jsonOut({ status: "ok", examiners: [] });
+      var vals2 = exSheet2.getRange(2, 1, exSheet2.getLastRow() - 1, 5).getValues();
+      var examiners = [];
+      for (var x = 0; x &lt; vals2.length; x++) {
+        if (!vals2[x][0] &amp;&amp; !vals2[x][1]) continue;
+        examiners.push({
+          row: x + 2,
+          empId: String(vals2[x][0] || "").trim(),
+          name: String(vals2[x][1] || "").trim(),
+          unit: String(vals2[x][2] || "").trim(),
+          pass: String(vals2[x][3] || "").trim(),
+          status: String(vals2[x][4] || "啟用").trim() || "啟用"
+        });
+      }
+      return jsonOut({ status: "ok", examiners: examiners });
+    }
+
+    // (C) 讀取「雲端講義」與「雲端題庫」（方式 B 動態擴充）
+    if (action === "getCloudContent") {
+      var lSheet = getOrCreateLectureSheet(ss);
+      var qSheet = getOrCreateQuestionSheet(ss);
+      var lectures = [];
+      if (lSheet.getLastRow() &gt;= 2) {
+        var lVals = lSheet.getRange(2, 1, lSheet.getLastRow() - 1, 5).getValues();
+        for (var i = 0; i &lt; lVals.length; i++) {
+          var title = String(lVals[i][1] || "").trim();
+          var rawUrl = String(lVals[i][4] || "").trim();
+          var fileId = extractDriveId(rawUrl);
+          if (!title || !fileId) continue;
+          lectures.push({
+            num: String(lVals[i][0] || "").trim() || String(i + 9),
+            title: title,
+            tier: String(lVals[i][2] || "基礎").trim(),
+            desc: String(lVals[i][3] || "").trim(),
+            id: fileId
+          });
+        }
+      }
+      var questions = [];
+      if (qSheet.getLastRow() &gt;= 2) {
+        var qVals = qSheet.getRange(2, 1, qSheet.getLastRow() - 1, 11).getValues();
+        for (var j = 0; j &lt; qVals.length; j++) {
+          var qId = String(qVals[j][0] || "").trim();
+          var qText = String(qVals[j][5] || "").trim();
+          if (!qId || !qText) continue;
+          var kwRaw = String(qVals[j][10] || "").trim();
+          var kwGroups = [];
+          if (kwRaw) {
+            var groups = kwRaw.split("|");
+            for (var g = 0; g &lt; groups.length; g++) {
+              var terms = groups[g].split(/[,，]/).map(function(s){ return s.trim(); }).filter(Boolean);
+              if (terms.length &gt; 0) kwGroups.push({ label: terms[0], terms: terms });
+            }
+          }
+          questions.push({
+            id: qId,
+            module: String(qVals[j][1] || "A.光纖與LDM-F診斷").trim(),
+            type: String(qVals[j][2] || "單選題").trim(),
+            subtype: String(qVals[j][3] || "雲端擴充題").trim(),
+            difficulty: String(qVals[j][4] || "基礎").trim(),
+            question: qText,
+            options: String(qVals[j][6] || "").trim(),
+            answer: String(qVals[j][7] || "").trim(),
+            explanation: String(qVals[j][8] || "").trim(),
+            source: String(qVals[j][9] || "").trim(),
+            diagram: "",
+            scope_tag: "☁️ 雲端擴充題",
+            kw_groups: kwGroups
+          });
+        }
+      }
+      return jsonOut({ status: "ok", lectures: lectures, questions: questions });
+    }
+
+    // (D) 考官後台調閱「考生名單」
     if (action === "listRoster") {
       var rSheet = getOrCreateRosterSheet(ss);
       if (rSheet.getLastRow() &lt; 2) {
@@ -1511,7 +1036,7 @@ function doGet(e) {
       return jsonOut({ status: "ok", roster: roster });
     }
 
-    // (B) 考官後台調閱「成績紀錄」清單
+    // (E) 考官後台調閱「成績紀錄」清單
     if (action === "listSubmissions") {
       var sheet = ss.getSheetByName("成績紀錄") || ss.getSheets()[0];
       if (!sheet || sheet.getLastRow() &lt; 2) {
@@ -1544,7 +1069,7 @@ function doGet(e) {
       return jsonOut({ status: "ok", records: records });
     }
 
-    // (C) 正式考場考生員編驗證
+    // (F) 正式考場考生員編驗證
     var empId = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.empId) ? String(e.parameter.empId).trim() : "";
     if (!empId) {
       return jsonOut({ status: "error", message: "請輸入員工編號。" });
@@ -1575,11 +1100,79 @@ function doGet(e) {
   }
 }
 
-// ===== 2. 成績寫入、人工閱卷回寫 &amp; 考生名單管理 =====
+// ===== 2. 成績寫入、人工閱卷回寫、考官／考生名單 &amp; 雲端講義管理 =====
 function doPost(e) {
   try {
     var ss = SpreadsheetApp.getActiveSpreadsheet();
     var data = JSON.parse(e.postData.contents);
+
+    // --- 考官名單管理 ---
+    if (data.action === "addExaminer") {
+      var exS = getOrCreateExaminerSheet(ss);
+      var eid = String(data.empId || "").trim();
+      if (!eid) return jsonOut({ status: "error", message: "考官員編不可空白" });
+      var exVals = exS.getDataRange().getValues();
+      for (var i = 1; i &lt; exVals.length; i++) {
+        if (String(exVals[i][0] || "").trim().toLowerCase() === eid.toLowerCase()) {
+          return jsonOut({ status: "error", message: "考官員編已存在：" + eid });
+        }
+      }
+      exS.appendRow([eid, String(data.name || "").trim(), String(data.unit || "").trim(), String(data.pass || "CHT8888").trim(), "啟用"]);
+      return jsonOut({ status: "ok" });
+    }
+
+    if (data.action === "updateExaminerStatus") {
+      var exS2 = getOrCreateExaminerSheet(ss);
+      var row2 = Number(data.row);
+      if (!row2 || row2 &lt; 2 || row2 &gt; exS2.getLastRow()) return jsonOut({ status: "error", message: "無效列號" });
+      exS2.getRange(row2, 5).setValue(String(data.status || "啟用").trim());
+      return jsonOut({ status: "ok" });
+    }
+
+    if (data.action === "updateExaminerPassword") {
+      var exS3 = getOrCreateExaminerSheet(ss);
+      var newPwd = String(data.newPass || "").trim();
+      if (!newPwd) return jsonOut({ status: "error", message: "新密碼不可空白" });
+      var targetR = Number(data.row) || 0;
+      if (targetR &gt;= 2 &amp;&amp; targetR &lt;= exS3.getLastRow()) {
+        exS3.getRange(targetR, 4).setValue(newPwd);
+        return jsonOut({ status: "ok" });
+      }
+      var targetId = String(data.empId || "").trim().toLowerCase();
+      if (targetId) {
+        var allEx = exS3.getDataRange().getValues();
+        for (var k = 1; k &lt; allEx.length; k++) {
+          if (String(allEx[k][0] || "").trim().toLowerCase() === targetId) {
+            exS3.getRange(k + 1, 4).setValue(newPwd);
+            return jsonOut({ status: "ok" });
+          }
+        }
+      }
+      return jsonOut({ status: "error", message: "找不到對應考官帳號" });
+    }
+
+    if (data.action === "deleteExaminer") {
+      var exS4 = getOrCreateExaminerSheet(ss);
+      var dRow4 = Number(data.row);
+      if (!dRow4 || dRow4 &lt; 2 || dRow4 &gt; exS4.getLastRow()) return jsonOut({ status: "error", message: "無效列號" });
+      exS4.deleteRow(dRow4);
+      return jsonOut({ status: "ok" });
+    }
+
+    // --- 新增雲端講義 ---
+    if (data.action === "addCloudLecture") {
+      var lSheet = getOrCreateLectureSheet(ss);
+      var fileId = extractDriveId(String(data.url || data.id || "").trim());
+      if (!data.title || !fileId) return jsonOut({ status: "error", message: "講義名稱與雲端連結不可空白" });
+      lSheet.appendRow([
+        String(data.num || "").trim(),
+        String(data.title || "").trim(),
+        String(data.tier || "基礎").trim(),
+        String(data.desc || "").trim(),
+        fileId
+      ]);
+      return jsonOut({ status: "ok" });
+    }
 
     // --- 考生名單管理 ---
     if (data.action === "addRoster") {
@@ -1693,16 +1286,50 @@ function doPost(e) {
   }
 }
 
+function getOrCreateExaminerSheet(ss) {
+  var s = ss.getSheetByName("考官名單");
+  if (!s) s = ss.insertSheet("考官名單");
+  if (s.getLastRow() === 0) {
+    s.appendRow(["員工編號", "考官姓名", "單位/股別", "個人登入密碼", "狀態"]);
+    s.getRange(1, 1, 1, 5).setFontWeight("bold").setBackground("#1B365D").setFontColor("#FFFFFF");
+  }
+  return s;
+}
+
 function getOrCreateRosterSheet(ss) {
   var rSheet = ss.getSheetByName("考生名單");
-  if (!rSheet) {
-    rSheet = ss.insertSheet("考生名單");
-  }
+  if (!rSheet) rSheet = ss.insertSheet("考生名單");
   if (rSheet.getLastRow() === 0) {
     rSheet.appendRow(["員工編號", "應考人姓名", "單位/股別", "狀態"]);
     rSheet.getRange(1, 1, 1, 4).setFontWeight("bold").setBackground("#1B365D").setFontColor("#FFFFFF");
   }
   return rSheet;
+}
+
+function getOrCreateLectureSheet(ss) {
+  var s = ss.getSheetByName("雲端講義");
+  if (!s) s = ss.insertSheet("雲端講義");
+  if (s.getLastRow() === 0) {
+    s.appendRow(["編號", "講義名稱", "課綱分級", "簡介", "GoogleDrive連結或ID"]);
+    s.getRange(1, 1, 1, 5).setFontWeight("bold").setBackground("#1B365D").setFontColor("#FFFFFF");
+  }
+  return s;
+}
+
+function getOrCreateQuestionSheet(ss) {
+  var s = ss.getSheetByName("雲端題庫");
+  if (!s) s = ss.insertSheet("雲端題庫");
+  if (s.getLastRow() === 0) {
+    s.appendRow(["題號", "模組", "題型", "子題型", "難度", "題目", "選項", "標準答案", "解析", "出處", "關鍵字(用|分隔)"]);
+    s.getRange(1, 1, 1, 11).setFontWeight("bold").setBackground("#1B365D").setFontColor("#FFFFFF");
+  }
+  return s;
+}
+
+function extractDriveId(str) {
+  if (!str) return "";
+  var m = str.match(/\/d\/([a-zA-Z0-9_-]{15,})/) || str.match(/[?&amp;]id=([a-zA-Z0-9_-]{15,})/);
+  return m ? m[1] : str;
 }
 
 function jsonOut(obj) {
@@ -1711,6 +1338,100 @@ function jsonOut(obj) {
 }</pre>
           </div>
         </details>
+      </div>
+
+      <!-- 雲端動態講義與題庫管理（方式 B：僅系統管理者可見） -->
+      <div class="card" id="cloud-content-sync-card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+          <h2 style="margin:0;">☁️ 雲端動態講義與題庫管理（方式 B・免重傳網頁即時擴充）</h2>
+          <button class="btn btn-primary btn-sm" id="btn-sync-cloud-content" onclick="syncCloudContent(false)">🔄 立即同步雲端講義與題庫</button>
+        </div>
+        <p style="font-size:13px; color:var(--muted); margin-top:0; margin-bottom:12px;">
+          系統開啟時會自動從 Google 試算表「<b>雲端講義</b>」與「<b>雲端題庫</b>」工作表載入新增內容並與內建 8 份講義／150 題庫合併。
+        </p>
+        <div id="cloud-content-msg" style="font-size:13.2px; font-weight:700; margin-bottom:10px; min-height:20px;"></div>
+
+        <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:8px; padding:12px 14px; margin-bottom:10px;">
+          <div style="font-weight:700; font-size:13.5px; color:var(--navy); margin-bottom:8px;">➕ 新增雲端講義 PDF（寫入「雲端講義」工作表）</div>
+          <div class="form-row" style="margin-bottom:8px;">
+            <div>
+              <label>編號 *</label>
+              <input type="text" id="new-lec-num" placeholder="例如：09">
+            </div>
+            <div>
+              <label>講義名稱 *</label>
+              <input type="text" id="new-lec-title" placeholder="例如：5G專網維運實務.pdf">
+            </div>
+            <div>
+              <label>課綱分級</label>
+              <select id="new-lec-tier">
+                <option value="基礎">基礎</option>
+                <option value="中級">中級</option>
+                <option value="進階">進階</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-row" style="margin-bottom:0; align-items:end;">
+            <div>
+              <label>簡介說明</label>
+              <input type="text" id="new-lec-desc" placeholder="簡述講義涵蓋重點...">
+            </div>
+            <div>
+              <label>Google Drive 分享連結或檔案 ID *</label>
+              <input type="text" id="new-lec-url" placeholder="貼上 https://drive.google.com/file/d/.../view">
+            </div>
+            <div>
+              <button class="btn btn-green" id="btn-add-cloud-lec" onclick="addCloudLecture()" style="width:100%;">➕ 新增至雲端講義</button>
+            </div>
+          </div>
+        </div>
+
+        <details>
+          <summary style="cursor:pointer; font-size:13px; font-weight:700; color:var(--blue);">📘 如何在 Google 試算表「雲端題庫」批次新增題目？</summary>
+          <div style="font-size:12.8px; color:#334155; margin-top:8px; line-height:1.6;">
+            點擊上方「🔄 立即同步雲端講義與題庫」後，試算表會自動建立「<b>雲端講義</b>」與「<b>雲端題庫</b>」兩個工作表。<br>
+            在「<b>雲端題庫</b>」中依欄位填入：<code>題號</code>、<code>模組</code>（如 A.光纖與LDM-F診斷）、<code>題型</code>（是非題/單選題/複選題/問答題/申論題）、<code>子題型</code>、<code>難度</code>（基礎/中級/進階）、<code>題目</code>、<code>選項</code>、<code>標準答案</code>、<code>解析</code>、<code>出處</code>（填講義檔名與章節即可自動連結）、<code>關鍵字</code>（問答／申論用，多個概念以 <code>|</code> 分隔，同義詞以 <code>,</code> 分隔）。存檔後所有考生重新整理網頁即自動生效！
+          </div>
+        </details>
+      </div>
+
+      <!-- 雲端考官名單管理（僅系統管理者可見） -->
+      <div class="card" id="examiner-mgmt-card">
+        <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
+          <h2 style="margin:0;">👮 考官名單管理（雲端試算表即時同步・僅系統管理者可見）</h2>
+          <button class="btn btn-primary btn-sm" id="btn-load-examiners" onclick="loadCloudExaminers()">🔄 載入雲端考官名單</button>
+        </div>
+        <p style="font-size:13px; color:var(--muted); margin-top:0; margin-bottom:12px;">
+          系統管理者可於此直接新增多位考官、設定初始個人密碼、隨時切換「<b>啟用／停用</b>」或協助重設密碼；考官登入後僅可修改自己的密碼。
+        </p>
+
+        <div style="background:#F8FAFC; border:1px solid #CBD5E1; border-radius:8px; padding:12px 14px; margin-bottom:12px;">
+          <div style="font-weight:700; font-size:13.5px; color:var(--navy); margin-bottom:8px;">➕ 新增考官帳號（寫入「考官名單」工作表）</div>
+          <div class="form-row" style="margin-bottom:0; align-items:end;">
+            <div>
+              <label>員工編號 *</label>
+              <input type="text" id="new-ex-id" placeholder="例如：100001">
+            </div>
+            <div>
+              <label>考官姓名 *</label>
+              <input type="text" id="new-ex-name" placeholder="例如：陳主管">
+            </div>
+            <div>
+              <label>單位 / 股別</label>
+              <input type="text" id="new-ex-unit" placeholder="例如：高雄二客網">
+            </div>
+            <div>
+              <label>初始個人密碼 *</label>
+              <input type="text" id="new-ex-pass" placeholder="例如：cht1234">
+            </div>
+            <div>
+              <button class="btn btn-green" id="btn-add-examiner" onclick="addCloudExaminer()" style="width:100%;">➕ 新增考官</button>
+            </div>
+          </div>
+        </div>
+
+        <div id="examiner-msg" style="font-size:13.2px; font-weight:700; margin-bottom:10px; min-height:20px;"></div>
+        <div id="examiner-table-wrap" style="overflow-x:auto;"></div>
       </div>
 
       <!-- 考生名單與成績紀錄管理（考官專用） -->
@@ -1770,9 +1491,7 @@ function jsonOut(obj) {
             <details style="margin-top:10px;">
               <summary style="cursor:pointer; font-size:13px; font-weight:700; color:var(--blue);">📥 展開：批次貼上匯入多位考生（支援從 Excel 直接複製貼上）</summary>
               <div style="margin-top:8px;">
-                <textarea id="batch-roster-text" placeholder="每行一位，可用逗號或 Tab 分隔（格式：員工編號,姓名,單位）：
-123456,王小明,明誠查修
-654321,陳大華,鳳山查修" style="min-height:85px; font-size:13px;"></textarea>
+                <textarea id="batch-roster-text" placeholder="每行一位，可用逗號或 Tab 分隔（格式：員工編號,姓名,單位）：&#10;123456,王小明,明誠查修&#10;654321,陳大華,鳳山查修" style="min-height:85px; font-size:13px;"></textarea>
                 <button class="btn btn-blue btn-sm" id="btn-batch-roster" onclick="batchAddCloudRoster()" style="margin-top:6px;">📥 批次匯入至雲端名單</button>
               </div>
             </details>
@@ -1833,7 +1552,7 @@ function jsonOut(obj) {
         <p style="font-size:13px; color:var(--muted); margin-top:0; margin-bottom:12px;">
           雲端題庫原檔（<code>CHT_Field_Exam_Bank_150Q-v2.xlsx</code>）僅收納於本考官專區（需登入考官密碼方可見），避免應考人於平時直接下載解答。
         </p>
-        <div class="pdf-viewer-wrap" id="bank-viewer-wrap" style="margin-bottom: 16px; display: none;">
+        <div class="pdf-viewer-wrap" id="bank-viewer-wrap" style="margin-bottom:16px;">
           <div class="pdf-viewer-bar">
             <span>📊 雲端題庫原檔預覽：CHT_Field_Exam_Bank_150Q-v2.xlsx（150 題三階分級版）</span>
             <div style="display:flex; gap:8px;">
@@ -1880,7 +1599,7 @@ function jsonOut(obj) {
             <input type="text" id="bank-flt-kw" placeholder="如：MDF、LDM-F、MTU、4001..." oninput="renderBankList()">
           </div>
         </div>
-        <div style="font-size:13px; color:var(--muted); margin-bottom:10px;" id="bank-count-label">共篩選出 150 題（題庫總計 150 題）</div>
+        <div style="font-size:13px; color:var(--muted); margin-bottom:10px;" id="bank-count-label"></div>
         <div id="bank-list-container"></div>
       </div>
     </div>
@@ -1912,8 +1631,8 @@ function jsonOut(obj) {
   <div class="paper-modal-toolbar no-print">
     <div style="font-size:15px; font-weight:800;">🖨️ 模擬考試卷 PDF 預覽（考官專用）</div>
     <div class="paper-modal-opts">
-      <label><input type="checkbox" id="pp-inc-blank" checked="" onchange="renderPaperPrintSheet()"> 含空白試題卷</label>
-      <label><input type="checkbox" id="pp-inc-answer" checked="" onchange="renderPaperPrintSheet()"> 含標準答案與詳解卷</label>
+      <label><input type="checkbox" id="pp-inc-blank" checked onchange="renderPaperPrintSheet()"> 含空白試題卷</label>
+      <label><input type="checkbox" id="pp-inc-answer" checked onchange="renderPaperPrintSheet()"> 含標準答案與詳解卷</label>
       <label><input type="checkbox" id="pp-inc-diag" onchange="renderPaperPrintSheet()"> 答案卷附架構圖</label>
     </div>
     <div style="display:flex; flex-wrap:wrap; gap:8px;">
@@ -1927,7 +1646,7 @@ function jsonOut(obj) {
 
 <script>
 // === 預設考官設定（匯出新版 index.html 時會自動更新此區塊） ===
-const DEFAULT_CONFIG = {"adminPass":"@CHT19762247","examPass":"CHT2026","examEnabled":true,"authMode":"roster","difficulty":"中級","duration":60,"subjRule":"proportional","counts":{"tf":10,"sc":10,"mc":5,"qa":4,"es":3},"points":{"tf":2,"sc":2,"mc":2,"qa":5,"es":10},"gasUrl":"https://script.google.com/macros/s/AKfycbxPpKgHKaZPEh34_NHJOTlvXYWz3SuC0Yb8fb8QPPcmIPGMrNoV2CgUaO0jYCa2dtBI/exec"};
+const DEFAULT_CONFIG = {"adminPass":"@CHT19762247","examinerPass":"CHT8888","examPass":"CHT2026","examEnabled":true,"authMode":"roster","difficulty":"中級","duration":60,"subjRule":"proportional","counts":{"tf":10,"sc":10,"mc":5,"qa":4,"es":3},"points":{"tf":2,"sc":2,"mc":2,"qa":5,"es":10},"gasUrl":"https://script.google.com/macros/s/AKfycbxPpKgHKaZPEh34_NHJOTlvXYWz3SuC0Yb8fb8QPPcmIPGMrNoV2CgUaO0jYCa2dtBI/exec"};
 // === END_DEFAULT_CONFIG ===
 
 const DRIVE_LECTURES = [{"num": "01", "title": "線路概要.pdf", "tier": "基礎", "desc": "電信線路設備、銅纜一次常數、管道與人手孔基礎", "id": "1scHzPYf80juxYWfFMHIGBFApU0JfbD6q"}, {"num": "02", "title": "FTTH概要.pdf", "tier": "基礎", "desc": "光纖傳輸原理、熔接接續、OTDR 測試與分光比損失", "id": "11ZON-jSXrI5x836Es_gTgfDq_zCVDTgR"}, {"num": "03", "title": "xDSL供裝及維運概要.pdf", "tier": "基礎", "desc": "ADSL/VDSL2、測量台 MDF 跳線、Bonding 與 TR-069 供裝", "id": "1Q1WLIuUFuFClduYCLJdP7TGRNEn57rfm"}, {"num": "04", "title": "光纖寬頻迴路診斷技術.pdf", "tier": "基礎", "desc": "ONU 燈號、LDM-F 鄰域分析、彎曲/接頭/光反射與流氓 ONU", "id": "1GHDfxORUFxe7VPCEsqHyDUdWhRtSPf5h"}, {"num": "05", "title": "IP網路障礙排除.pdf", "tier": "基礎", "desc": "OSI 分層隔離、Ping/Tracert/ARP/DNS/MTU 與 E-Line 路由", "id": "1acTzBFEumfDPUG03VycROQZU18k6uYL7"}, {"num": "06", "title": "寬頻網路架構概述.pdf", "tier": "中級", "desc": "端對端寬頻架構、HGW 三連線、XGS-PON 共構、G.fast 與 MOD/IMS", "id": "1Lq4BUPMdqBxbaM_AEFILVWe3J7kfDZ_r"}, {"num": "07", "title": "彙集設備維運技術.pdf", "tier": "進階", "desc": "MSER N0/N1 彙集分流、BSPM 查測、MOD DHCP 與群播 SOP", "id": "1HR_7cyyYlo5p1yo9ePl7hP7mp4ouk9vc"}, {"num": "08", "title": "接取設備維運技術.pdf", "tier": "進階", "desc": "VDSL2 Bonding 埠位、GESW-L2、OLT/xPON 設備與機房跳線", "id": "14roYeNJZ-Uh0LeZEPJmEiYsCpMTRumq4"}];
@@ -1961,6 +1680,7 @@ window.addEventListener("DOMContentLoaded", () => {
   renderFormalBlueprintSummary();
   populateAdminForm();
   updateAdminSyncBanner();
+  syncCloudContent(true);
 });
 
 function lvlBadgeClass(lvl) {
@@ -2232,29 +1952,286 @@ function renderFormalBlueprintSummary() {
 }
 
 // ==================== 考官設定介面控制（預設密碼 CHT0000） ====================
-function unlockAdmin() {
-  const input = document.getElementById("admin-pass-input");
+let adminRole = "";
+let currentExaminer = null;
+let cloudExaminersCache = [];
+
+function isValidStaffPass(pwd) {
+  const v = (pwd || "").trim();
+  if (!v) return false;
+  return v === examConfig.adminPass || v === (examConfig.examinerPass || "CHT8888");
+}
+
+function applyAdminRoleUI() {
+  const isSys = (adminRole === "sysadmin");
+  const isCloudEx = (adminRole === "examiner" && currentExaminer !== null);
+  const badge = document.getElementById("admin-role-badge");
+  if (badge) {
+    if (isSys) {
+      badge.textContent = "👑 系統管理者模式";
+      badge.className = "badge b-red";
+    } else if (isCloudEx) {
+      badge.textContent = `🛡️ 考官模式：${currentExaminer.name} (${currentExaminer.empId})`;
+      badge.className = "badge b-blue";
+    } else {
+      badge.textContent = "🛡️ 考官模式（備用共用密碼）";
+      badge.className = "badge b-blue";
+    }
+  }
+  const setVis = (id, show, disp = "block") => {
+    const el = document.getElementById(id);
+    if (el) el.style.display = show ? disp : "none";
+  };
+  setVis("wrap-admin-pass", isSys, "block");
+  setVis("wrap-examiner-pass", !isCloudEx, "block");
+  setVis("examiner-self-pwd-box", isCloudEx, "block");
+  setVis("sysadmin-gas-section", isSys, "block");
+  setVis("sysadmin-codegs-details", isSys, "block");
+  setVis("btn-export-html", isSys, "inline-flex");
+  setVis("btn-reset-defaults", isSys, "inline-flex");
+  setVis("cloud-content-sync-card", isSys, "block");
+  setVis("examiner-mgmt-card", isSys, "block");
+}
+
+async function unlockAdmin() {
+  const empInput = document.getElementById("admin-empid-input");
+  const passInput = document.getElementById("admin-pass-input");
   const err = document.getElementById("admin-pass-err");
-  const val = (input.value || "").trim();
-  if (!val) { err.textContent = "請輸入考官登入密碼。"; return; }
-  if (val === examConfig.adminPass) {
+  const btn = document.getElementById("btn-admin-unlock");
+  const empId = ((empInput || {}).value || "").trim();
+  const val = (passInput.value || "").trim();
+  if (!val) { err.textContent = "請輸入登入密碼。"; return; }
+
+  // 1. 員編留白：走系統管理者或備用共用考官密碼
+  if (!empId) {
+    const exPass = examConfig.examinerPass || "CHT8888";
+    if (val === examConfig.adminPass) {
+      adminRole = "sysadmin";
+      currentExaminer = null;
+    } else if (val === exPass) {
+      adminRole = "examiner";
+      currentExaminer = null;
+    } else {
+      err.textContent = "❌ 密碼錯誤！（若為雲端考官帳號，請同時填入「考官員工編號」）";
+      passInput.focus(); passInput.select();
+      return;
+    }
     isAdminUnlocked = true;
     err.textContent = "";
-    input.value = "";
+    passInput.value = "";
     populateAdminForm();
+    applyAdminRoleUI();
     document.getElementById("admin-lock-view").style.display = "none";
     document.getElementById("admin-panel-view").style.display = "block";
-  } else {
-    err.textContent = "❌ 考官密碼錯誤！";
-    input.focus(); input.select();
+    return;
+  }
+
+  // 2. 有填員編：向雲端「考官名單」驗證
+  const url = (examConfig.gasUrl || "").trim();
+  if (!url) {
+    err.textContent = "⚠️ 尚未設定雲端網址，無法驗證雲端考官名單。";
+    return;
+  }
+  if (btn) { btn.disabled = true; btn.textContent = "⏳ 驗證中..."; }
+  err.textContent = "";
+  try {
+    const sep = url.includes("?") ? "&" : "?";
+    const resp = await fetch(url + sep + "action=verifyExaminer&empId=" + encodeURIComponent(empId) + "&pass=" + encodeURIComponent(val), { method: "GET" });
+    const data = await resp.json();
+    if (data.status === "ok") {
+      adminRole = "examiner";
+      currentExaminer = { row: data.row, empId: data.empId, name: data.name, unit: data.unit };
+      isAdminUnlocked = true;
+      err.textContent = "";
+      passInput.value = "";
+      populateAdminForm();
+      applyAdminRoleUI();
+      document.getElementById("admin-lock-view").style.display = "none";
+      document.getElementById("admin-panel-view").style.display = "block";
+    } else {
+      err.textContent = "❌ " + (data.message || "考官帳號或密碼錯誤！");
+      passInput.focus(); passInput.select();
+    }
+  } catch (e) {
+    err.textContent = "⚠️ 無法連線至雲端伺服器驗證考官名單，請確認 Apps Script 已更新並設為「所有人」。";
+  } finally {
+    if (btn) { btn.disabled = false; btn.textContent = "🔑 登入後台"; }
   }
 }
 
 function lockAdmin() {
   isAdminUnlocked = false;
+  adminRole = "";
+  currentExaminer = null;
   closeCloudBankViewer();
   document.getElementById("admin-panel-view").style.display = "none";
   document.getElementById("admin-lock-view").style.display = "block";
+}
+
+// ===== 考官本人修改個人密碼（回寫雲端考官名單） =====
+async function changeMyExaminerPassword() {
+  if (!currentExaminer) return;
+  const p1 = (document.getElementById("self-new-pwd").value || "").trim();
+  const p2 = (document.getElementById("self-new-pwd2").value || "").trim();
+  const msgEl = document.getElementById("self-pwd-msg");
+  if (p1.length < 4) { msgEl.style.color = "var(--red)"; msgEl.textContent = "⚠️ 新密碼至少需 4 碼。"; return; }
+  if (p1 !== p2) { msgEl.style.color = "var(--red)"; msgEl.textContent = "⚠️ 兩次輸入的新密碼不一致。"; return; }
+  const url = (examConfig.gasUrl || "").trim();
+  const btn = document.getElementById("btn-save-self-pwd");
+  btn.disabled = true; btn.textContent = "⏳ 更新中...";
+  try {
+    await fetch(url, {
+      method: "POST", mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "updateExaminerPassword", row: currentExaminer.row, empId: currentExaminer.empId, newPass: p1 })
+    });
+    document.getElementById("self-new-pwd").value = "";
+    document.getElementById("self-new-pwd2").value = "";
+    msgEl.style.color = "var(--green)";
+    msgEl.textContent = "✅ 您的個人考官密碼已更新至雲端「考官名單」，下次登入請使用新密碼！";
+  } catch (e) {
+    msgEl.style.color = "var(--red)";
+    msgEl.textContent = "❌ 更新失敗：" + e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = "💾 更新我的密碼";
+  }
+}
+
+// ===== 系統管理者：雲端考官名單管理 =====
+async function loadCloudExaminers() {
+  const url = (examConfig.gasUrl || "").trim();
+  const msgEl = document.getElementById("examiner-msg");
+  if (!url) { msgEl.style.color = "var(--red)"; msgEl.textContent = "⚠️ 尚未設定雲端網址。"; return; }
+  const btn = document.getElementById("btn-load-examiners");
+  btn.disabled = true; btn.textContent = "⏳ 讀取中...";
+  msgEl.style.color = "var(--blue)"; msgEl.textContent = "⏳ 正在讀取雲端「考官名單」...";
+  try {
+    const sep = url.includes("?") ? "&" : "?";
+    const resp = await fetch(url + sep + "action=listExaminers", { method: "GET" });
+    const data = await resp.json();
+    if (data.status !== "ok") {
+      msgEl.style.color = "var(--red)";
+      msgEl.textContent = "❌ 讀取失敗：請確認 Apps Script 已更新最新版 Code.gs 並發布「新版本」。";
+      return;
+    }
+    cloudExaminersCache = data.examiners || [];
+    renderCloudExaminersTable();
+  } catch (e) {
+    msgEl.style.color = "var(--red)";
+    msgEl.textContent = "⚠️ 無法連線至雲端試算表。";
+  } finally {
+    btn.disabled = false; btn.textContent = "🔄 載入雲端考官名單";
+  }
+}
+
+function renderCloudExaminersTable() {
+  const msgEl = document.getElementById("examiner-msg");
+  const wrapEl = document.getElementById("examiner-table-wrap");
+  if (!cloudExaminersCache || cloudExaminersCache.length === 0) {
+    msgEl.style.color = "var(--muted)";
+    msgEl.textContent = "目前雲端「考官名單」尚無考官資料，可使用上方表單新增。";
+    wrapEl.innerHTML = "";
+    return;
+  }
+  const activeCnt = cloudExaminersCache.filter(x => x.status !== "停用").length;
+  msgEl.style.color = "var(--green)";
+  msgEl.textContent = `✅ 共 ${cloudExaminersCache.length} 位考官（啟用 ${activeCnt}｜停用 ${cloudExaminersCache.length - activeCnt}）。`;
+  const rowsHtml = cloudExaminersCache.map(ex => {
+    const isOff = ex.status === "停用";
+    const badge = isOff ? '<span class="badge b-red">停用</span>' : '<span class="badge b-green">啟用</span>';
+    return `
+      <tr>
+        <td>${ex.row}</td>
+        <td><b>${escapeHtml(ex.empId)}</b></td>
+        <td>${escapeHtml(ex.name)}</td>
+        <td>${escapeHtml(ex.unit)}</td>
+        <td><code>${escapeHtml(ex.pass)}</code></td>
+        <td>${badge}</td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-outline btn-sm" style="padding:4px 8px; font-size:12px;" onclick="updateCloudExaminerStatus(${ex.row}, '${isOff ? "啟用" : "停用"}')">${isOff ? "✅ 啟用" : "⛔ 停用"}</button>
+          <button class="btn btn-blue btn-sm" style="padding:4px 8px; font-size:12px;" onclick="resetCloudExaminerPwd(${ex.row}, '${escapeHtml(ex.name)}')">🔑 重設密碼</button>
+          <button class="btn btn-red btn-sm" style="padding:4px 8px; font-size:12px;" onclick="deleteCloudExaminer(${ex.row}, '${escapeHtml(ex.empId)}', '${escapeHtml(ex.name)}')">🗑️</button>
+        </td>
+      </tr>`;
+  }).join("");
+  wrapEl.innerHTML = `
+    <table class="study-table" style="font-size:13px; margin-top:4px;">
+      <thead><tr><th>列號</th><th>員工編號</th><th>考官姓名</th><th>單位 / 股別</th><th>個人密碼</th><th>狀態</th><th>操作</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>`;
+}
+
+async function addCloudExaminer() {
+  const url = (examConfig.gasUrl || "").trim();
+  const empId = (document.getElementById("new-ex-id").value || "").trim();
+  const name = (document.getElementById("new-ex-name").value || "").trim();
+  const unit = (document.getElementById("new-ex-unit").value || "").trim();
+  const pass = (document.getElementById("new-ex-pass").value || "").trim();
+  const msgEl = document.getElementById("examiner-msg");
+  if (!url) { alert("⚠️ 尚未設定雲端網址。"); return; }
+  if (!empId || !name || !pass) { alert("請填寫「員工編號」、「考官姓名」與「初始個人密碼」。"); return; }
+  if (cloudExaminersCache.some(x => x.empId.toLowerCase() === empId.toLowerCase())) {
+    alert(`考官員編 ${empId} 已存在！`); return;
+  }
+  const btn = document.getElementById("btn-add-examiner");
+  btn.disabled = true; btn.textContent = "⏳ 新增中...";
+  try {
+    await fetch(url, {
+      method: "POST", mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "addExaminer", empId, name, unit, pass })
+    });
+    document.getElementById("new-ex-id").value = "";
+    document.getElementById("new-ex-name").value = "";
+    document.getElementById("new-ex-pass").value = "";
+    msgEl.style.color = "var(--green)";
+    msgEl.textContent = `✅ 已新增考官 ${name} (${empId})，正在重新整理...`;
+    setTimeout(() => loadCloudExaminers(), 1100);
+  } catch (e) {
+    msgEl.style.color = "var(--red)"; msgEl.textContent = "❌ 新增失敗：" + e.message;
+  } finally {
+    btn.disabled = false; btn.textContent = "➕ 新增考官";
+  }
+}
+
+async function updateCloudExaminerStatus(row, newStatus) {
+  const url = (examConfig.gasUrl || "").trim();
+  const msgEl = document.getElementById("examiner-msg");
+  msgEl.style.color = "var(--blue)"; msgEl.textContent = `⏳ 正在將第 ${row} 列狀態更新為「${newStatus}」...`;
+  await fetch(url, {
+    method: "POST", mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: "updateExaminerStatus", row, status: newStatus })
+  });
+  setTimeout(() => loadCloudExaminers(), 1000);
+}
+
+async function resetCloudExaminerPwd(row, name) {
+  const newPass = prompt(`請輸入考官「${name}」的新個人密碼（至少 4 碼）：`);
+  if (newPass === null) return;
+  if (newPass.trim().length < 4) { alert("密碼至少需 4 碼。"); return; }
+  const url = (examConfig.gasUrl || "").trim();
+  const msgEl = document.getElementById("examiner-msg");
+  msgEl.style.color = "var(--blue)"; msgEl.textContent = `⏳ 正在重設 ${name} 的密碼...`;
+  await fetch(url, {
+    method: "POST", mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: "updateExaminerPassword", row, newPass: newPass.trim() })
+  });
+  setTimeout(() => loadCloudExaminers(), 1000);
+}
+
+async function deleteCloudExaminer(row, empId, name) {
+  if (!confirm(`確定要刪除考官「${name} (${empId})」嗎？`)) return;
+  const url = (examConfig.gasUrl || "").trim();
+  const msgEl = document.getElementById("examiner-msg");
+  msgEl.style.color = "var(--blue)"; msgEl.textContent = `⏳ 正在刪除 ${name} (${empId})...`;
+  await fetch(url, {
+    method: "POST", mode: "no-cors",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify({ action: "deleteExaminer", row })
+  });
+  setTimeout(() => loadCloudExaminers(), 1100);
 }
 
 function getPoolLimits(diff) {
@@ -2271,6 +2248,7 @@ function getPoolLimits(diff) {
 function populateAdminForm() {
   const c = examConfig;
   document.getElementById("cfg-admin-pass").value = c.adminPass;
+  const exEl = document.getElementById("cfg-examiner-pass"); if (exEl) exEl.value = c.examinerPass || "CHT8888";
   document.getElementById("cfg-exam-pass").value = c.examPass;
   document.getElementById("cfg-exam-enabled").value = String(c.examEnabled);
   document.getElementById("cfg-auth-mode").value = c.authMode || "roster";
@@ -2337,8 +2315,10 @@ function readAdminFormToConfig() {
     counts[k] = Math.min(lim[k], Math.max(0, Math.floor(Number(document.getElementById("cnt-"+k).value) || 0)));
     points[k] = Math.max(0, Number(document.getElementById("pts-"+k).value) || 0);
   });
+  const isSys = (adminRole === "sysadmin" || !adminRole);
   return {
-    adminPass: (document.getElementById("cfg-admin-pass").value || "").trim() || "@CHT19762247",
+    adminPass: isSys ? ((document.getElementById("cfg-admin-pass").value || "").trim() || "@CHT19762247") : examConfig.adminPass,
+    examinerPass: ((document.getElementById("cfg-examiner-pass") || {}).value || "").trim() || "CHT8888",
     examPass: (document.getElementById("cfg-exam-pass").value || "").trim() || "CHT2026",
     examEnabled: document.getElementById("cfg-exam-enabled").value === "true",
     authMode: document.getElementById("cfg-auth-mode").value || "roster",
@@ -2346,7 +2326,7 @@ function readAdminFormToConfig() {
     duration: Math.max(5, Math.min(180, Math.floor(Number(document.getElementById("cfg-duration").value) || 60))),
     subjRule: document.getElementById("cfg-subj-rule").value,
     counts, points,
-    gasUrl: (document.getElementById("cfg-gas-url").value || "").trim()
+    gasUrl: isSys ? (document.getElementById("cfg-gas-url").value || "").trim() : (examConfig.gasUrl || "")
   };
 }
 
@@ -2400,7 +2380,7 @@ function exportConfiguredHtml() {
   setDisp("#pdf-viewer-wrap", "none");
   setDisp("#bank-viewer-wrap", "none");
   // 清空動態渲染與提示文字，避免匯出殘留狀態
-  ["#bank-list-container", "#diagram-gallery", "#cloud-pdf-grid", "#admin-save-msg", "#admin-pass-err", "#formal-pass-err", "#admin-sync-banner", "#cloud-grading-msg", "#cloud-submissions-table-wrap", "#cloud-paper-editor", "#paper-print-sheet", "#roster-msg", "#roster-table-wrap", "#scores-msg", "#scores-kpi-wrap", "#scores-table-wrap"].forEach(sel => {
+  ["#bank-list-container", "#diagram-gallery", "#cloud-pdf-grid", "#admin-save-msg", "#admin-pass-err", "#formal-pass-err", "#admin-sync-banner", "#cloud-grading-msg", "#cloud-submissions-table-wrap", "#cloud-paper-editor", "#paper-print-sheet", "#roster-msg", "#roster-table-wrap", "#scores-msg", "#scores-kpi-wrap", "#scores-table-wrap", "#examiner-msg", "#examiner-table-wrap", "#self-pwd-msg", "#cloud-content-msg"].forEach(sel => {
     const el = clone.querySelector(sel);
     if (el) el.innerHTML = "";
   });
@@ -2612,7 +2592,7 @@ function openMockPaperPrint(source) {
   }
   const pwd = prompt("請輸入考官密碼以開啟「空白卷＋答案卷 PDF」列印功能：");
   if (pwd === null) return;
-  if (pwd.trim() !== examConfig.adminPass) {
+  if (!isValidStaffPass(pwd)) {
     alert("❌ 考官密碼錯誤，無法列印空白卷與答案卷。");
     return;
   }
@@ -3379,7 +3359,7 @@ function enterManualGrading() {
   if (!isAdminUnlocked) {
     const pwd = prompt("請輸入考官登入密碼以進入「人工閱卷模式」：");
     if (pwd === null) return;
-    if (pwd.trim() !== examConfig.adminPass) {
+    if (!isValidStaffPass(pwd)) {
       alert("❌ 考官密碼錯誤，無法進入人工閱卷模式。");
       return;
     }
@@ -4197,12 +4177,170 @@ function renderBankList() {
           <div style="margin-top:6px; font-size:13.2px; background:#F8FAFC; padding:10px 12px; border-radius:6px;">
             <div><b>標準答案：</b><span style="color:var(--red); font-weight:700;">${escapeHtml(q.answer)}</span></div>
             <div style="margin-top:4px; white-space:pre-line;"><b>解析：</b>${escapeHtml(q.explanation)}</div>
-            <div class="source-tag">📚 出處：${escapeHtml(q.source)}</div>
+            ${buildSourceHtml(q.source, q.module)}
             <div>${diagBtn}</div>
           </div>
         </details>
       </div>`;
   }).join("");
+}
+
+
+// ===== 出處自動連結至對應講義 PDF 與重點模組 =====
+function matchLectureIndices(sourceStr) {
+  const s = String(sourceStr || "");
+  if (!s) return [];
+  const matched = [];
+  const rules = [
+    { re: /線路概要/, key: "線路概要" },
+    { re: /FTTH概要|2\.FTTH/, key: "FTTH概要" },
+    { re: /xDSL供裝|3\.xDSL/, key: "xDSL供裝及維運概要" },
+    { re: /光纖寬頻迴路診斷|4\.光纖/, key: "光纖寬頻迴路診斷技術" },
+    { re: /IP網路障礙排除|5\.IP/, key: "IP網路障礙排除" },
+    { re: /寬頻網路架構概述|1\.寬頻/, key: "寬頻網路架構概述" },
+    { re: /彙集設備維運|2\.彙集/, key: "彙集設備維運技術" },
+    { re: /接取設備維運|3\.接取/, key: "接取設備維運技術" }
+  ];
+  DRIVE_LECTURES.forEach((doc, idx) => {
+    const baseTitle = doc.title.replace(/\.pdf$/i, "");
+    if (s.includes(baseTitle)) {
+      if (!matched.includes(idx)) matched.push(idx);
+    }
+  });
+  rules.forEach(r => {
+    if (r.re.test(s)) {
+      const idx = DRIVE_LECTURES.findIndex(d => d.title.includes(r.key));
+      if (idx !== -1 && !matched.includes(idx)) matched.push(idx);
+    }
+  });
+  return matched;
+}
+
+function getLectureModuleId(modStr) {
+  const m = String(modStr || "");
+  if (m.startsWith("A.")) return "lec-A";
+  if (m.startsWith("B.")) return "lec-B";
+  if (m.startsWith("C.")) return "lec-C";
+  if (m.startsWith("D.")) return "lec-D";
+  if (m.startsWith("E.")) return "lec-E";
+  return "";
+}
+
+function buildSourceHtml(sourceStr, modStr) {
+  const indices = matchLectureIndices(sourceStr);
+  const lecId = getLectureModuleId(modStr);
+  const btns = indices.map(idx => {
+    const doc = DRIVE_LECTURES[idx];
+    return `<button class="btn btn-sm btn-outline" style="padding:2px 8px; font-size:12px; margin-left:6px;" onclick="jumpToLecturePdf(${idx}, '${escapeHtml(sourceStr)}')">📄 開啟 ${escapeHtml(doc.title)}</button>`;
+  }).join("");
+  const modBtn = lecId
+    ? `<button class="btn btn-sm btn-outline" style="padding:2px 8px; font-size:12px; margin-left:6px;" onclick="jumpToLectureModule('${lecId}')">📖 講義重點</button>`
+    : "";
+  return `<div class="source-tag" style="display:flex; flex-wrap:wrap; align-items:center; gap:4px;"><span>📚 出處：${escapeHtml(sourceStr || "未標註")}</span>${btns}${modBtn}</div>`;
+}
+
+function jumpToLecturePdf(idx, sourceText) {
+  const lecNav = document.querySelectorAll(".nav-btn")[0];
+  switchTab("tab-lecture", lecNav);
+  openPdfViewer(idx);
+  const titleEl = document.getElementById("pdf-viewer-title");
+  if (titleEl && sourceText) {
+    titleEl.textContent += " ｜ 章節參考：" + sourceText;
+  }
+}
+
+function jumpToLectureModule(lecId) {
+  const lecNav = document.querySelectorAll(".nav-btn")[0];
+  switchTab("tab-lecture", lecNav);
+  const subBtns = document.querySelectorAll(".lecture-subtabs .subtab-btn");
+  const mapIdx = { "lec-A": 0, "lec-B": 1, "lec-C": 2, "lec-D": 3, "lec-E": 4 };
+  showLecture(lecId, subBtns[mapIdx[lecId]] || null);
+}
+
+// ===== 方式 B：Google Sheets 動態講義與題庫同步 =====
+async function syncCloudContent(silent = false) {
+  const url = (examConfig.gasUrl || "").trim();
+  const msgEl = document.getElementById("cloud-content-msg");
+  const btn = document.getElementById("btn-sync-cloud-content");
+  if (!url) return;
+  if (!silent && btn) { btn.disabled = true; btn.textContent = "⏳ 同步中..."; }
+  if (!silent && msgEl) { msgEl.style.color = "var(--blue)"; msgEl.textContent = "⏳ 正在從 Google 試算表讀取「雲端講義」與「雲端題庫」..."; }
+  try {
+    const sep = url.includes("?") ? "&" : "?";
+    const resp = await fetch(url + sep + "action=getCloudContent", { method: "GET" });
+    const data = await resp.json();
+    if (data.status !== "ok") {
+      if (!silent && msgEl) {
+        msgEl.style.color = "var(--red)";
+        msgEl.textContent = "❌ 同步失敗：請確認 Apps Script 已更新最新版 Code.gs 並以「新版本」重新部署。";
+      }
+      return;
+    }
+    let addedLec = 0, addedQ = 0;
+    (data.lectures || []).forEach(lec => {
+      if (!DRIVE_LECTURES.some(d => d.id === lec.id)) {
+        DRIVE_LECTURES.push(lec);
+        addedLec++;
+      }
+    });
+    (data.questions || []).forEach(q => {
+      if (!QUESTION_BANK.some(x => x.id === q.id)) {
+        QUESTION_BANK.push(q);
+        addedQ++;
+      }
+    });
+    if (addedLec > 0 || !silent) renderCloudLectures();
+    if (addedQ > 0 || !silent) {
+      renderBankList();
+      if (typeof updateAdminLimits === "function") updateAdminLimits();
+    }
+    if (!silent && msgEl) {
+      msgEl.style.color = "var(--green)";
+      msgEl.textContent = `✅ 同步完成！雲端共 ${(data.lectures||[]).length} 份講義（新增 ${addedLec}）、${(data.questions||[]).length} 題（新增 ${addedQ}）；系統目前合計 ${DRIVE_LECTURES.length} 份講義、${QUESTION_BANK.length} 題。`;
+    }
+  } catch (err) {
+    if (!silent && msgEl) {
+      msgEl.style.color = "var(--red)";
+      msgEl.textContent = "⚠️ 無法連線至雲端試算表，請確認 Apps Script 部署權限為「所有人」。";
+    }
+  } finally {
+    if (!silent && btn) { btn.disabled = false; btn.textContent = "🔄 立即同步雲端講義與題庫"; }
+  }
+}
+
+async function addCloudLecture() {
+  const url = (examConfig.gasUrl || "").trim();
+  const num = (document.getElementById("new-lec-num").value || "").trim();
+  const title = (document.getElementById("new-lec-title").value || "").trim();
+  const tier = document.getElementById("new-lec-tier").value;
+  const desc = (document.getElementById("new-lec-desc").value || "").trim();
+  const rawUrl = (document.getElementById("new-lec-url").value || "").trim();
+  const msgEl = document.getElementById("cloud-content-msg");
+  if (!url) { alert("⚠️ 尚未設定 Google Apps Script 雲端網址。"); return; }
+  if (!num || !title || !rawUrl) { alert("請填寫「編號」、「講義名稱」與「Google Drive 分享連結」。"); return; }
+  const btn = document.getElementById("btn-add-cloud-lec");
+  btn.disabled = true;
+  btn.textContent = "⏳ 新增中...";
+  try {
+    await fetch(url, {
+      method: "POST", mode: "no-cors",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "addCloudLecture", num, title, tier, desc, url: rawUrl })
+    });
+    document.getElementById("new-lec-num").value = "";
+    document.getElementById("new-lec-title").value = "";
+    document.getElementById("new-lec-desc").value = "";
+    document.getElementById("new-lec-url").value = "";
+    msgEl.style.color = "var(--green)";
+    msgEl.textContent = `✅ 已送出新增雲端講義「${num}. ${title}」，正在自動同步...`;
+    setTimeout(() => syncCloudContent(false), 1200);
+  } catch (err) {
+    msgEl.style.color = "var(--red)";
+    msgEl.textContent = "❌ 新增失敗：" + err.message;
+  } finally {
+    btn.disabled = false;
+    btn.textContent = "➕ 新增至雲端講義";
+  }
 }
 
 function escapeHtml(str) {
@@ -4214,6 +4352,5 @@ function escapeHtml(str) {
     .replace(/'/g, "&#39;");
 }
 </script>
-
-
-</body></html>
+</body>
+</html>
