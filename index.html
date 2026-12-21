@@ -806,13 +806,14 @@
         <h3>2️⃣ 正式測驗難度、時間與給分規則</h3>
         <div class="form-row">
           <div>
-            <label>正式測驗難度分級（課綱範圍）</label>
+            <label>正式測驗難度分級（累計包含制／自訂講義）</label>
             <select id="cfg-difficulty" onchange="updateAdminLimits()">
-              <option value="初級">🔵 初級（新進0~1年｜線路/FTTH/xDSL/光纖診斷四科）</option>
-              <option value="基礎">🟢 基礎（50題庫｜不含1.架構/2.彙集/3.接取）</option>
-              <option value="中級">🟡 中級（50題庫｜基本四科＋1.架構現場端）</option>
-              <option value="進階">🔴 進階（50題庫｜含1/2/3全範圍）</option>
-              <option value="綜合">🔵 全題庫綜合（150題跨三階均衡抽題）</option>
+              <option value="初級">🔵 初級</option>
+              <option value="基礎">🟢 基礎</option>
+              <option value="中級">🟡 中級</option>
+              <option value="進階">🔴 進階</option>
+              <option value="綜合">🌐 全題庫綜合</option>
+              <option value="自訂講義">📋 自訂勾選講義出題</option>
             </select>
           </div>
           <div>
@@ -826,6 +827,17 @@
               <option value="tiered">分階區間部份給分（≥80%滿分/60%給75%/40%給50%/20%給25%）</option>
             </select>
           </div>
+        </div>
+
+        <div id="admin-custom-lec-wrap" style="display:none; background:#F8FAFC; border:1.5px solid #93C5FD; border-radius:10px; padding:12px 14px; margin-bottom:14px;">
+          <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-bottom:8px;">
+            <span style="font-weight:800; font-size:13.8px; color:var(--navy);">📋 勾選本次正式測驗出題講義（自動納入新上傳之雲端講義）</span>
+            <div style="display:flex; gap:6px;">
+              <button type="button" class="btn btn-outline btn-sm" onclick="toggleAllAdminCustomLectures(true)">全選</button>
+              <button type="button" class="btn btn-outline btn-sm" onclick="toggleAllAdminCustomLectures(false)">全不選</button>
+            </div>
+          </div>
+          <div id="admin-custom-lec-list" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:8px;"></div>
         </div>
 
         <div style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:8px; margin-top:12px;">
@@ -1749,6 +1761,7 @@ function loadConfig() {
 
 window.addEventListener("DOMContentLoaded", () => {
   renderCloudLectures();
+  refreshDynamicTierUI();
   renderDiagramGallery();
   renderBankList();
   refreshFormalLockUI();
@@ -1765,18 +1778,128 @@ function lvlBadgeClass(lvl) {
   return "b-red";
 }
 
-function getQuestionPool(diff) {
+const TIER_RANK = { "初級": 1, "基礎": 2, "中級": 3, "進階": 4 };
+
+function getLectureKey(d) {
+  return `${d.num}.${d.title}`;
+}
+
+function getQuestionTier(q) {
+  if (q.lecture) {
+    const lec = DRIVE_LECTURES.find(d => getLectureKey(d) === q.lecture || d.title === q.lecture);
+    if (lec && lec.tier) return lec.tier;
+  }
+  return q.difficulty || "基礎";
+}
+
+function getLecturesByTier(diff) {
+  if (diff === "綜合") return DRIVE_LECTURES.slice();
+  const maxR = TIER_RANK[diff];
+  if (!maxR) return DRIVE_LECTURES.slice();
+  return DRIVE_LECTURES.filter(d => (TIER_RANK[d.tier] || 2) <= maxR);
+}
+
+function matchQuestionLectures(q, lecKeys) {
+  if (!lecKeys || lecKeys.length === 0) return false;
+  return lecKeys.some(k => {
+    const cleanT = String(k || "").replace(/^\d+\./, "");
+    return (q.lecture || "") === k || (cleanT && String(q.source || "").includes(cleanT));
+  });
+}
+
+function getQuestionPool(diff, customLectures) {
   if (diff === "綜合") return QUESTION_BANK;
-  if (diff === "初級") {
-    return QUESTION_BANK.filter(q => {
-      if (q.difficulty === "初級") return true;
-      const s = String(q.source || "");
-      const ok = /線路概要|FTTH概要|2\.FTTH|xDSL供裝|3\.xDSL|光纖寬頻迴路診斷|4\.光纖/.test(s);
-      const bad = /1\.寬頻|寬頻網路架構|2\.彙集|彙集設備|3\.接取|接取設備|5\.IP|IP網路障礙/.test(s);
-      return ok && !bad;
+  if (diff === "自訂講義") {
+    const lecs = Array.isArray(customLectures) ? customLectures : (examConfig.customLectures || []);
+    return QUESTION_BANK.filter(q => matchQuestionLectures(q, lecs));
+  }
+  const maxR = TIER_RANK[diff];
+  if (!maxR) return QUESTION_BANK;
+  return QUESTION_BANK.filter(q => (TIER_RANK[getQuestionTier(q)] || 2) <= maxR);
+}
+
+function getAdminCheckedLectures() {
+  const boxes = document.querySelectorAll("#admin-custom-lec-list input[type='checkbox']:checked");
+  return Array.from(boxes).map(b => b.value);
+}
+
+function toggleAllAdminCustomLectures(checked) {
+  document.querySelectorAll("#admin-custom-lec-list input[type='checkbox']").forEach(b => { b.checked = checked; });
+  updateAdminLimits();
+}
+
+function refreshDynamicTierUI() {
+  const cnts = {};
+  const lecCnts = {};
+  ["初級", "基礎", "中級", "進階", "綜合"].forEach(t => {
+    cnts[t] = getQuestionPool(t).length;
+    lecCnts[t] = getLecturesByTier(t).length;
+  });
+
+  // 1. Update #cfg-difficulty labels dynamically
+  const cfgSel = document.getElementById("cfg-difficulty");
+  if (cfgSel) {
+    const labels = {
+      "初級": `🔵 初級（${lecCnts["初級"]} 份講義｜${cnts["初級"]} 題・初級課綱）`,
+      "基礎": `🟢 基礎（${lecCnts["基礎"]} 份講義｜${cnts["基礎"]} 題・累計含初級＋基礎）`,
+      "中級": `🟡 中級（${lecCnts["中級"]} 份講義｜${cnts["中級"]} 題・累計含初級～中級）`,
+      "進階": `🔴 進階（${lecCnts["進階"]} 份講義｜${cnts["進階"]} 題・累計含初級～進階）`,
+      "綜合": `🌐 全題庫綜合（${lecCnts["綜合"]} 份講義｜${cnts["綜合"]} 題・全範圍均衡）`,
+      "自訂講義": `📋 自訂勾選講義出題（自由挑選指定講義）`
+    };
+    Array.from(cfgSel.options).forEach(opt => {
+      if (labels[opt.value]) opt.textContent = labels[opt.value];
     });
   }
-  return QUESTION_BANK.filter(q => q.difficulty === diff);
+
+  // 2. Update #admin-custom-lec-list checkboxes
+  const listEl = document.getElementById("admin-custom-lec-list");
+  if (listEl) {
+    const prevChecked = new Set(
+      listEl.children.length > 0 ? getAdminCheckedLectures() : (examConfig.customLectures || [])
+    );
+    listEl.innerHTML = DRIVE_LECTURES.map(d => {
+      const k = getLectureKey(d);
+      const qCnt = QUESTION_BANK.filter(q => matchQuestionLectures(q, [k])).length;
+      const chk = prevChecked.has(k) ? "checked" : "";
+      return `
+        <label style="display:flex; align-items:center; gap:6px; background:#fff; border:1px solid #CBD5E1; border-radius:6px; padding:6px 10px; margin:0; cursor:pointer; font-weight:600; font-size:13px;">
+          <input type="checkbox" value="${escapeHtml(k)}" ${chk} onchange="updateAdminLimits()" style="width:auto; transform:scale(1.15);">
+          <span style="flex:1;">${escapeHtml(d.num)}. ${escapeHtml(d.title)}</span>
+          <span class="badge ${lvlBadgeClass(d.tier)}">${escapeHtml(d.tier)}｜${qCnt}題</span>
+        </label>`;
+    }).join("");
+  }
+
+  // 3. Update #bank-flt-lvl labels dynamically
+  const bankLvl = document.getElementById("bank-flt-lvl");
+  if (bankLvl) {
+    const bLabels = {
+      "": `全部分級（${cnts["綜合"]} 題）`,
+      "初級": `🔵 初級（累計 ${cnts["初級"]} 題）`,
+      "基礎": `🟢 基礎（累計 ${cnts["基礎"]} 題）`,
+      "中級": `🟡 中級（累計 ${cnts["中級"]} 題）`,
+      "進階": `🔴 進階（累計 ${cnts["進階"]} 題）`
+    };
+    Array.from(bankLvl.options).forEach(opt => {
+      if (bLabels[opt.value] !== undefined) opt.textContent = bLabels[opt.value];
+    });
+  }
+
+  // 4. Update #mock-mode labels dynamically
+  const mockSel = document.getElementById("mock-mode");
+  if (mockSel) {
+    const mLabels = {
+      "elementary": `🔵 初級模擬考（31題 / 100分｜題池 ${cnts["初級"]} 題）`,
+      "basic": `🟢 基礎級模擬考（31題 / 100分｜累計題池 ${cnts["基礎"]} 題）`,
+      "intermediate": `🟡 中級模擬考（32題 / 100分｜累計題池 ${cnts["中級"]} 題）`,
+      "advanced": `🔴 進階級模擬考（25題 / 100分｜累計題池 ${cnts["進階"]} 題）`,
+      "comprehensive": `🌐 全題庫綜合模擬考（32題 / 100分｜全題庫 ${cnts["綜合"]} 題）`
+    };
+    Array.from(mockSel.options).forEach(opt => {
+      if (mLabels[opt.value]) opt.textContent = mLabels[opt.value];
+    });
+  }
 }
 
 function switchTab(tabId, btnEl) {
@@ -2042,8 +2165,11 @@ function renderFormalBlueprintSummary() {
   const ruleTxt = c.subjRule === "tiered" ? "問答／申論採分階區間部份給分；複選固定全對給分" : "問答／申論採關鍵概念比例部份給分；複選固定全對給分";
   const el = document.getElementById("formal-blueprint-summary");
   if (!el) return;
+  const customTxt = (c.difficulty === "自訂講義")
+    ? `（已選 ${(c.customLectures || []).length} 份：${escapeHtml((c.customLectures || []).join("、") || "尚未勾選")}）`
+    : `（題池共 ${getQuestionPool(c.difficulty, c.customLectures).length} 題）`;
   el.innerHTML = `
-    • <b>難度課綱</b>：<span class="badge ${lvlBadgeClass(c.difficulty)}">${c.difficulty}</span>　｜　<b>總題數</b>：${totCnt} 題　｜　<b>滿分</b>：${totPts} 分　｜　<b>限時</b>：${c.duration} 分鐘<br>
+    • <b>難度課綱</b>：<span class="badge ${lvlBadgeClass(c.difficulty)}">${escapeHtml(c.difficulty)}</span> ${customTxt}　｜　<b>總題數</b>：${totCnt} 題　｜　<b>滿分</b>：${totPts} 分　｜　<b>限時</b>：${c.duration} 分鐘<br>
     • <b>題型配比</b>：是非 ${c.counts.tf}題(×${c.points.tf})、單選 ${c.counts.sc}題(×${c.points.sc})、複選 ${c.counts.mc}題(×${c.points.mc})、問答 ${c.counts.qa}題(×${c.points.qa})、申論 ${c.counts.es}題(×${c.points.es})<br>
     • <b>給分規則</b>：${ruleTxt}
   `;
@@ -2332,8 +2458,8 @@ async function deleteCloudExaminer(row, empId, name) {
   setTimeout(() => loadCloudExaminers(), 1100);
 }
 
-function getPoolLimits(diff) {
-  const pool = getQuestionPool(diff);
+function getPoolLimits(diff, customLectures) {
+  const pool = getQuestionPool(diff, customLectures);
   return {
     tf: pool.filter(q => q.type === "是非題").length,
     sc: pool.filter(q => q.type === "單選題").length,
@@ -2350,7 +2476,12 @@ function populateAdminForm() {
   document.getElementById("cfg-exam-pass").value = c.examPass;
   document.getElementById("cfg-exam-enabled").value = String(c.examEnabled);
   document.getElementById("cfg-auth-mode").value = c.authMode || "roster";
-  document.getElementById("cfg-difficulty").value = c.difficulty;
+  refreshDynamicTierUI();
+  document.getElementById("cfg-difficulty").value = c.difficulty || "中級";
+  const savedLecs = new Set(c.customLectures || []);
+  document.querySelectorAll("#admin-custom-lec-list input[type='checkbox']").forEach(b => {
+    b.checked = savedLecs.has(b.value);
+  });
   document.getElementById("cfg-duration").value = c.duration;
   document.getElementById("cfg-subj-rule").value = c.subjRule;
   document.getElementById("cfg-gas-url").value = c.gasUrl || "";
@@ -2364,7 +2495,10 @@ function populateAdminForm() {
 
 function updateAdminLimits() {
   const diff = document.getElementById("cfg-difficulty").value;
-  const lim = getPoolLimits(diff);
+  const customWrap = document.getElementById("admin-custom-lec-wrap");
+  if (customWrap) customWrap.style.display = (diff === "自訂講義") ? "block" : "none";
+  const checkedLecs = (diff === "自訂講義") ? getAdminCheckedLectures() : null;
+  const lim = getPoolLimits(diff, checkedLecs);
   ["tf","sc","mc","qa","es"].forEach(k => {
     document.getElementById("lim-"+k).textContent = `上限 ${lim[k]} 題`;
     const inp = document.getElementById("cnt-"+k);
@@ -2407,7 +2541,8 @@ function applyPreset(lvl) {
 
 function readAdminFormToConfig() {
   const diff = document.getElementById("cfg-difficulty").value;
-  const lim = getPoolLimits(diff);
+  const customLectures = getAdminCheckedLectures();
+  const lim = getPoolLimits(diff, customLectures);
   const counts = {};
   const points = {};
   ["tf","sc","mc","qa","es"].forEach(k => {
@@ -2422,6 +2557,7 @@ function readAdminFormToConfig() {
     examEnabled: document.getElementById("cfg-exam-enabled").value === "true",
     authMode: document.getElementById("cfg-auth-mode").value || "roster",
     difficulty: diff,
+    customLectures: customLectures,
     duration: Math.max(5, Math.min(180, Math.floor(Number(document.getElementById("cfg-duration").value) || 60))),
     subjRule: document.getElementById("cfg-subj-rule").value,
     counts, points,
@@ -2612,7 +2748,7 @@ function buildMockExamData() {
     modeLabel = "【模擬考】初級（31題/100分・新進0~1年）";
     durationSec = 45 * 60;
   } else if (mode === "basic") {
-    const pool = QUESTION_BANK.filter(q => q.difficulty === "基礎");
+    const pool = getQuestionPool("基礎");
     picked = [
       ...sampleStratified(pool.filter(q => q.type === "是非題"), 10).map(q => ({...q, points: 2})),
       ...sampleStratified(pool.filter(q => q.type === "單選題"), 10).map(q => ({...q, points: 2})),
@@ -2623,7 +2759,7 @@ function buildMockExamData() {
     modeLabel = "【模擬考】基礎級（31題/100分）";
     durationSec = 50 * 60;
   } else if (mode === "intermediate") {
-    const pool = QUESTION_BANK.filter(q => q.difficulty === "中級");
+    const pool = getQuestionPool("中級");
     picked = [
       ...sampleStratified(pool.filter(q => q.type === "是非題"), 10).map(q => ({...q, points: 2})),
       ...sampleStratified(pool.filter(q => q.type === "單選題"), 10).map(q => ({...q, points: 2})),
@@ -2634,7 +2770,7 @@ function buildMockExamData() {
     modeLabel = "【模擬考】中級（32題/100分）";
     durationSec = 60 * 60;
   } else if (mode === "advanced") {
-    const pool = QUESTION_BANK.filter(q => q.difficulty === "進階");
+    const pool = getQuestionPool("進階");
     picked = [
       ...sampleStratified(pool.filter(q => q.type === "是非題"), 5).map(q => ({...q, points: 2})),
       ...sampleStratified(pool.filter(q => q.type === "單選題"), 5).map(q => ({...q, points: 2})),
@@ -2921,7 +3057,7 @@ function startFormalExam() {
     return;
   }
   const c = examConfig;
-  const pool = getQuestionPool(c.difficulty);
+  const pool = getQuestionPool(c.difficulty, c.customLectures);
   const picked = [
     ...sampleStratified(pool.filter(q => q.type === "是非題"), c.counts.tf).map(q => ({...q, points: c.points.tf})),
     ...sampleStratified(pool.filter(q => q.type === "單選題"), c.counts.sc).map(q => ({...q, points: c.points.sc})),
