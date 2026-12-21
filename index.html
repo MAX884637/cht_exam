@@ -2365,8 +2365,23 @@ function applyAdminRoleUI() {
   setVis("sysadmin-codegs-details", isSys, "block");
   setVis("btn-export-html", isSys, "inline-flex");
   setVis("btn-reset-defaults", isSys, "inline-flex");
-  setVis("cloud-content-sync-card", isSys, "block");
+  setVis("cloud-content-sync-card", true, "block");
   setVis("examiner-mgmt-card", isSys, "block");
+  updateNextLectureNum();
+}
+
+function updateNextLectureNum() {
+  const inp = document.getElementById("new-lec-num");
+  if (!inp) return;
+  const allLecs = (typeof getAllLectures === "function")
+    ? getAllLectures()
+    : [...DRIVE_LECTURES, ...(window.cloudLectures || [])];
+  let maxNum = 0;
+  allLecs.forEach(l => {
+    const n = parseInt(String((l && l.num) || "").replace(/\D/g, ""), 10);
+    if (!isNaN(n) && n > maxNum) maxNum = n;
+  });
+  inp.value = String(maxNum + 1).padStart(2, "0");
 }
 
 async function unlockAdmin() {
@@ -5053,6 +5068,7 @@ async function syncCloudContent(silent = false) {
       msgEl.style.color = "var(--red)";
       msgEl.textContent = "⚠️ 無法連線至雲端試算表，請確認 Apps Script 部署權限為「所有人」。";
     }
+    updateNextLectureNum();
   } finally {
     if (!silent && btn) { btn.disabled = false; btn.textContent = "🔄 立即同步雲端講義與題庫"; }
   }
@@ -5169,7 +5185,7 @@ async function addCloudLecture() {
     const savedFolder = step1Res.savedFolder || "講義資料夾";
 
     if (!autoGenerate) {
-      document.getElementById("new-lec-num").value = "";
+      updateNextLectureNum();
       document.getElementById("new-lec-title").value = "";
       document.getElementById("new-lec-desc").value = "";
       document.getElementById("new-lec-url").value = "";
@@ -5204,7 +5220,7 @@ async function addCloudLecture() {
       return;
     }
 
-    document.getElementById("new-lec-num").value = "";
+    updateNextLectureNum();
     document.getElementById("new-lec-title").value = "";
     document.getElementById("new-lec-desc").value = "";
     document.getElementById("new-lec-url").value = "";
