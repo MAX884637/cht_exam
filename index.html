@@ -929,11 +929,32 @@
           <summary style="cursor:pointer; font-weight:700; color:var(--navy); font-size:13.8px;">📖 展開查看：Google Apps Script 後端程式碼（Code.gs）</summary>
           <div style="margin-top:8px;">
             <button class="btn btn-sm btn-outline" onclick="copyGasCode()" style="margin-bottom:8px;">📋 一鍵複製 Code.gs</button>
-            <pre class="code-block" id="gas-code-block">// ===== 1. 雲端考生／考官驗證、考官調閱名單／考卷 &amp; 動態講義題庫 =====
+            <pre class="code-block" id="gas-code-block">// ===== 1. 雲端考生／考官驗證、考官調閱名單／考卷、動態講義題庫 &amp; 系統日誌 =====
+var TARGET_LECTURE_FOLDER_ID = "1e-6_T3qcAxBI21imSTe9X2zllWrF6D6P";
+
 function doGet(e) {
   try {
     var action = (e &amp;&amp; e.parameter &amp;&amp; e.parameter.action) ? String(e.parameter.action).trim() : "";
     var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    // (0) 查詢最近系統日誌（供網頁後台直接顯示真實上傳／AI 錯誤）
+    if (action === "getLastLog") {
+      var logSheet = getOrCreateLogSheet(ss);
+      if (logSheet.getLastRow() &lt; 2) return jsonOut({ status: "ok", logs: [] });
+      var startRow = Math.max(2, logSheet.getLastRow() - 4);
+      var numRows = logSheet.getLastRow() - startRow + 1;
+      var lVals = logSheet.getRange(startRow, 1, numRows, 4).getValues();
+      var logs = [];
+      for (var li = lVals.length - 1; li &gt;= 0; li--) {
+        logs.push({
+          time: lVals[li][0] ? Utilities.formatDate(new Date(lVals[li][0]), "Asia/Taipei", "yyyy/MM/dd HH:mm:ss") : "",
+          action: String(lVals[li][1] || ""),
+          status: String(lVals[li][2] || ""),
+          detail: String(lVals[li][3] || "")
+        });
+      }
+      return jsonOut({ status: "ok", logs: logs });
+    }
 
     // (A) 驗證考官登入（考官名單工作表）
     if (action === "verifyExaminer") {
@@ -982,7 +1003,7 @@ function doGet(e) {
       return jsonOut({ status: "ok", examiners: examiners });
     }
 
-    // (C) 讀取「雲端講義」與「雲端題庫」（方式 B 動態擴充）
+    // (C) 讀取「雲端講義」與「雲端題庫」（動態擴充）
     if (action === "getCloudContent") {
       var lSheet = getOrCreateLectureSheet(ss);
       var qSheet = getOrCreateQuestionSheet(ss);
@@ -1125,11 +1146,47 @@ function doGet(e) {
   }
 }
 
-// ===== 2. 成績寫入、人工閱卷回寫、考官／考生名單 &amp; 雲端講義管理 =====
-function doPost(e) {
+// ===== 2. 成績寫入、人工閱卷回寫、考官／考生名單 &amp; 兩段式雲端講義上傳／AI 出題 =====
+function savePdfBase64ToFolder(ss, base64Raw, title, actionName) {
+  var cleanB64 = String(base64Raw || "").replace(/^data:[^;]+;base64,/i, "").replace(/\s+/g, "");
+  if (!cleanB64) throw new Error("pdfBase64 內容為空");
+  var bytes = Utilities.base64Decode(cleanB64);
+  var safeTitle = String(title || "lecture.pdf").trim();
+  var pdfBlob = Utilities.newBlob(bytes, "application/pdf", safeTitle);
+  var cleanFolderId = extractDriveId(TARGET_LECTURE_FOLDER_ID);
+  var created;
+  var savedFolder = "講義資料夾";
   try {
-    var ss = SpreadsheetApp.getActiveSpreadsheet();
+    var folder = DriveApp.getFolderById(cleanFolderId);
+    created = folder.createFile(pdfBlob);
+    savedFolder = folder.getName();
+  } catch (folderErr) {
+    appendSysLog(ss, actionName, "WARN", "無法存入指定資料夾，改存根目錄：" + folderErr.toString());
+    created = DriveApp.createFile(pdfBlob);
+    savedFolder = "我的雲端硬碟(根目錄)";
+  }
+  try {
+    created.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  } catch (shareErr) {
+    appendSysLog(ss, actionName, "WARN", "檔案已建立，但自動開共用失敗（請手動開啟檢視權限）：" + shareErr.toString());
+  }
+  return {
+    fileId: created.getId(),
+    pdfBlob: pdfBlob,
+    savedFolder: savedFolder,
+    sizeBytes: bytes.length
+  };
+}
+
+function doPost(e) {
+  var ss = SpreadsheetApp.getActiveSpreadsheet();
+  var actionName = "doPost";
+  try {
+    if (!e || !e.postData || !e.postData.contents) {
+      throw new Error("未收到 POST 資料內容 (postData 為空)");
+    }
     var data = JSON.parse(e.postData.contents);
+    actionName = String(data.action || "submitExam");
 
     // --- 考官名單管理 ---
     if (data.action === "addExaminer") {
@@ -1184,25 +1241,62 @@ function doPost(e) {
       return jsonOut({ status: "ok" });
     }
 
-    // --- 上傳 PDF 講義並呼叫 Gemini AI 自動生成 50 題 ---
+    // --- 步驟 1（推薦兩段式）：純上傳 PDF 至雲端資料夾並登記「雲端講義」 ---
+    if (data.action === "uploadLectureOnly") {
+      var lSheet1 = getOrCreateLectureSheet(ss);
+      var lecTitle1 = String(data.title || "").trim();
+      var fileId1 = extractDriveId(String(data.url || data.id || "").trim());
+      var savedFolder1 = "既有雲端連結";
+      var sizeBytes1 = 0;
+
+      if (!lecTitle1) return jsonOut({ status: "error", message: "講義名稱不可空白" });
+      if (data.pdfBase64) {
+        appendSysLog(ss, actionName, "INFO", "開始上傳「" + lecTitle1 + "」，Base64 長度：" + String(data.pdfBase64).length);
+        var saved = savePdfBase64ToFolder(ss, data.pdfBase64, lecTitle1, actionName);
+        fileId1 = saved.fileId;
+        savedFolder1 = saved.savedFolder;
+        sizeBytes1 = saved.sizeBytes;
+      }
+      if (!fileId1) {
+        return jsonOut({ status: "error", message: "請提供 PDF 檔案或有效的 Google Drive 連結" });
+      }
+      lSheet1.appendRow([
+        String(data.num || "").trim(),
+        lecTitle1,
+        String(data.tier || "初級").trim(),
+        String(data.desc || "").trim(),
+        fileId1
+      ]);
+      appendSysLog(ss, actionName, "OK", "已存入「" + savedFolder1 + "」：" + lecTitle1 + (sizeBytes1 ? " (" + Math.round(sizeBytes1 / 1024) + " KB)" : ""));
+      return jsonOut({ status: "ok", step: "upload", fileId: fileId1, savedFolder: savedFolder1, sizeBytes: sizeBytes1 });
+    }
+
+    // --- 步驟 2（推薦兩段式）：由已上傳至雲端資料夾的檔案讀取並呼叫 Gemini 生成 50 題 ---
+    if (data.action === "generateFromDriveId") {
+      var targetFileId = extractDriveId(String(data.fileId || data.url || "").trim());
+      var lecTitle2 = String(data.title || "未命名講義.pdf").trim();
+      var lecNum2 = String(data.num || "09").trim();
+      var lecTier2 = String(data.tier || "初級").trim();
+      if (!targetFileId) return jsonOut({ status: "error", message: "缺少雲端檔案 ID，無法讀取 PDF" });
+      appendSysLog(ss, actionName, "INFO", "開始讀取雲端講義並 AI 生成 50 題：" + lecTitle2);
+      var pdfBlob2 = DriveApp.getFileById(targetFileId).getBlob();
+      var genCount2 = generate50QuestionsWithGemini(ss, pdfBlob2, lecNum2, lecTitle2, lecTier2);
+      appendSysLog(ss, actionName, "OK", "AI 生成完成：「" + lecTitle2 + "」共新增 " + genCount2 + " 題");
+      return jsonOut({ status: "ok", step: "generate", generated: genCount2 });
+    }
+
+    // --- 單步相容模式：上傳 PDF 講義並呼叫 Gemini AI 自動生成 50 題 ---
     if (data.action === "uploadAndGenerateLecture") {
       var lSheet = getOrCreateLectureSheet(ss);
       var fileId = extractDriveId(String(data.url || data.id || "").trim());
       var pdfBlob = null;
       if (data.pdfBase64) {
-        var bytes = Utilities.base64Decode(data.pdfBase64);
-        pdfBlob = Utilities.newBlob(bytes, "application/pdf", String(data.title || "lecture.pdf"));
-        var targetFolderId = "1e-6_T3qcAxBI21imSTe9X2zllWrF6D6P";
-        var created;
-        try {
-          created = DriveApp.getFolderById(targetFolderId).createFile(pdfBlob);
-        } catch (folderErr) {
-          created = DriveApp.createFile(pdfBlob);
-        }
-        created.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-        fileId = created.getId();
+        appendSysLog(ss, actionName, "INFO", "單步上傳開始：「" + String(data.title || "") + "」，Base64 長度：" + String(data.pdfBase64).length);
+        var savedSingle = savePdfBase64ToFolder(ss, data.pdfBase64, String(data.title || "lecture.pdf"), actionName);
+        fileId = savedSingle.fileId;
+        pdfBlob = savedSingle.pdfBlob;
       } else if (fileId) {
-        try { pdfBlob = DriveApp.getFileById(fileId).getBlob(); } catch (e) {}
+        pdfBlob = DriveApp.getFileById(fileId).getBlob();
       }
       if (!data.title || !fileId) return jsonOut({ status: "error", message: "請提供講義名稱與 PDF 檔案或 Drive 連結" });
       lSheet.appendRow([
@@ -1216,20 +1310,21 @@ function doPost(e) {
       if (data.autoGenerate &amp;&amp; pdfBlob) {
         genCount = generate50QuestionsWithGemini(ss, pdfBlob, String(data.num || "09"), String(data.title), String(data.tier || "初級"));
       }
+      appendSysLog(ss, actionName, "OK", "完成：「" + String(data.title) + "」，新增 " + genCount + " 題");
       return jsonOut({ status: "ok", fileId: fileId, generated: genCount });
     }
 
     // --- 新增雲端講義 ---
     if (data.action === "addCloudLecture") {
-      var lSheet = getOrCreateLectureSheet(ss);
-      var fileId = extractDriveId(String(data.url || data.id || "").trim());
-      if (!data.title || !fileId) return jsonOut({ status: "error", message: "講義名稱與雲端連結不可空白" });
-      lSheet.appendRow([
+      var lSheet3 = getOrCreateLectureSheet(ss);
+      var fileId3 = extractDriveId(String(data.url || data.id || "").trim());
+      if (!data.title || !fileId3) return jsonOut({ status: "error", message: "講義名稱與雲端連結不可空白" });
+      lSheet3.appendRow([
         String(data.num || "").trim(),
         String(data.title || "").trim(),
         String(data.tier || "基礎").trim(),
         String(data.desc || "").trim(),
-        fileId
+        fileId3
       ]);
       return jsonOut({ status: "ok" });
     }
@@ -1350,7 +1445,28 @@ function doPost(e) {
     ]);
     return jsonOut({ status: "ok", row: row });
   } catch (err) {
+    Logger.log("doPost 錯誤：" + err.toString());
+    try { appendSysLog(ss, actionName, "ERROR", err.toString()); } catch (logErr) {}
     return jsonOut({ status: "error", message: err.toString() });
+  }
+}
+
+function getOrCreateLogSheet(ss) {
+  var s = ss.getSheetByName("系統日誌");
+  if (!s) s = ss.insertSheet("系統日誌");
+  if (s.getLastRow() === 0) {
+    s.appendRow(["時間", "動作", "狀態", "訊息明細"]);
+    s.getRange(1, 1, 1, 4).setFontWeight("bold").setBackground("#1B365D").setFontColor("#FFFFFF");
+  }
+  return s;
+}
+
+function appendSysLog(ss, action, status, detail) {
+  try {
+    var s = getOrCreateLogSheet(ss);
+    s.appendRow([new Date(), String(action || ""), String(status || ""), String(detail || "").substring(0, 1000)]);
+  } catch (e) {
+    Logger.log("appendSysLog failed: " + e.toString());
   }
 }
 
@@ -1396,10 +1512,13 @@ function getOrCreateQuestionSheet(ss) {
 
 function extractDriveId(str) {
   if (!str) return "";
-  var m = str.match(/\/d\/([a-zA-Z0-9_-]{15,})/) || str.match(/[?&amp;]id=([a-zA-Z0-9_-]{15,})/);
-  return m ? m[1] : str;
+  var s = String(str).trim();
+  var m = s.match(/\/folders\/([a-zA-Z0-9_-]{15,})/) ||
+          s.match(/\/d\/([a-zA-Z0-9_-]{15,})/) ||
+          s.match(/[?&amp;]id=([a-zA-Z0-9_-]{15,})/);
+  if (m) return m[1];
+  return s.split("?")[0].split("#")[0].replace(/\/+$/, "").trim();
 }
-
 
 // ===== 3. Gemini AI 讀取 PDF 自動生成 50 題（是非15/單選15/複選13/問答5/申論2） =====
 // 請於 Apps Script 左側「專案設定 -&gt; 指令碼屬性」新增 GEMINI_API_KEY
@@ -1409,7 +1528,7 @@ function generate50QuestionsWithGemini(ss, pdfBlob, lecNum, lecTitle, tier) {
   var b64 = Utilities.base64Encode(pdfBlob.getBytes());
   var prompt = "你是中華電信寬頻維運資深命題官。請根據附件講義《" + lecTitle + "》產出剛好 50 題不重複的測驗題，嚴格遵守題型數量：是非題 15 題、單選題 15 題、複選題 13 題、問答題 5 題、申論題 2 題。\n" +
     "請只輸出純 JSON 陣列（不要 markdown 標記），每題格式為：" +
-    '{"type":"是非題|單選題|複選題|問答題|申論題","subtype":"子題型","question":"題目","options":"是非填O / X，單複選填(A)...\n(B)...\n(C)...\n(D)...，問答申論留空","answer":"O或X或A或A, B, C或精簡標準答案","explanation":"詳解","source":"' + lecTitle + '（章節）","keywords":"問答申論填關鍵字以|分隔概念,分隔同義詞，客觀題留空"}';
+    '{"type":"是非題|單選題|複選題|問答題|申論題","subtype":"子題型","question":"題目","options":"是非填O / X，單複選填(A)...\\n(B)...\\n(C)...\\n(D)...，問答申論留空","answer":"O或X或A或A, B, C或精簡標準答案","explanation":"詳解","source":"' + lecTitle + '（章節）","keywords":"問答申論填關鍵字以|分隔概念,分隔同義詞，客觀題留空"}';
   var payload = {
     contents: [{
       parts: [
@@ -1426,7 +1545,12 @@ function generate50QuestionsWithGemini(ss, pdfBlob, lecNum, lecTitle, tier) {
     payload: JSON.stringify(payload),
     muteHttpExceptions: true
   });
-  var resObj = JSON.parse(resp.getContentText());
+  var code = resp.getResponseCode();
+  var bodyText = resp.getContentText();
+  if (code !== 200) {
+    throw new Error("Gemini API 錯誤 (" + code + ")：" + bodyText.substring(0, 400));
+  }
+  var resObj = JSON.parse(bodyText);
   var txt = resObj.candidates[0].content.parts[0].text.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim();
   var arr = JSON.parse(txt);
   var qSheet = getOrCreateQuestionSheet(ss);
@@ -1456,7 +1580,10 @@ function jsonOut(obj) {
       <div class="card" id="cloud-content-sync-card">
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
           <h2 style="margin:0;">☁️ 雲端講義上傳與 AI 自動出題</h2>
-          <button class="btn btn-primary btn-sm" id="btn-sync-cloud-content" onclick="syncCloudContent(false)">🔄 同步雲端講義與題庫</button>
+          <div style="display:flex; flex-wrap:wrap; gap:6px;">
+            <button class="btn btn-outline btn-sm" onclick="checkLastUploadLog()">📋 查看系統日誌</button>
+            <button class="btn btn-primary btn-sm" id="btn-sync-cloud-content" onclick="syncCloudContent(false)">🔄 同步雲端講義與題庫</button>
+          </div>
         </div>
         <div id="cloud-content-msg" style="font-size:13.2px; font-weight:700; margin-bottom:10px; min-height:20px;"></div>
 
@@ -1483,7 +1610,7 @@ function jsonOut(obj) {
           </div>
           <div class="form-row" style="margin-bottom:8px;">
             <div>
-              <label>直接上傳 PDF 檔案（建議 ≤ 15MB）</label>
+              <label>直接上傳 PDF（建議 ≤ 5MB；大檔請放雲端貼連結）</label>
               <input type="file" id="new-lec-file" accept=".pdf" onchange="onNewLecFilePick(this)" style="padding:7px;">
             </div>
             <div>
@@ -4938,6 +5065,52 @@ function onNewLecFilePick(inp) {
   }
 }
 
+async function postGasJson(url, payload) {
+  const resp = await fetch(url, {
+    method: "POST",
+    redirect: "follow",
+    headers: { "Content-Type": "text/plain;charset=utf-8" },
+    body: JSON.stringify(payload)
+  });
+  const text = await resp.text();
+  try {
+    return JSON.parse(text);
+  } catch (e) {
+    throw new Error("後端未回傳有效 JSON（請確認 Apps Script 已貼上新版 Code.gs 並以「新版本」部署，誰可以存取為「所有人」）。");
+  }
+}
+
+async function checkLastUploadLog() {
+  const url = (examConfig.gasUrl || "").trim();
+  const msgEl = document.getElementById("cloud-content-msg");
+  if (!url) { alert("⚠️ 尚未設定 Google Apps Script 雲端網址。"); return; }
+  msgEl.style.color = "var(--blue)";
+  msgEl.textContent = "⏳ 正在讀取 Google 試算表「系統日誌」...";
+  try {
+    const sep = url.includes("?") ? "&" : "?";
+    const resp = await fetch(url + sep + "action=getLastLog", { method: "GET" });
+    const data = await resp.json();
+    if (data.status !== "ok") {
+      msgEl.style.color = "var(--red)";
+      msgEl.textContent = "❌ 讀取日誌失敗：" + (data.message || "請確認 Apps Script 已部署新版 Code.gs。");
+      return;
+    }
+    if (!data.logs || data.logs.length === 0) {
+      msgEl.style.color = "var(--muted)";
+      msgEl.textContent = "ℹ️ 目前「系統日誌」尚無紀錄。";
+      return;
+    }
+    const latest = data.logs[0];
+    msgEl.style.color = latest.status === "ERROR" ? "var(--red)" : (latest.status === "WARN" ? "var(--amber)" : "var(--green)");
+    msgEl.innerHTML = "📋 <b>最近系統日誌</b>：<br>" + data.logs.map(l =>
+      `<span style="font-weight:600;">[${escapeHtml(l.time)}] [${escapeHtml(l.status)}] ${escapeHtml(l.action)}：${escapeHtml(l.detail)}</span>`
+    ).join("<br>");
+  } catch (err) {
+    msgEl.style.color = "var(--red)";
+    msgEl.textContent = "❌ 無法讀取日誌：" + err.message;
+  }
+}
+
 async function addCloudLecture() {
   const url = (examConfig.gasUrl || "").trim();
   const num = (document.getElementById("new-lec-num").value || "").trim();
@@ -4951,42 +5124,97 @@ async function addCloudLecture() {
   const msgEl = document.getElementById("cloud-content-msg");
   if (!url) { alert("⚠️ 尚未設定 Google Apps Script 雲端網址。"); return; }
   if (!num || !title || (!file && !rawUrl)) { alert("請填寫「編號」、「講義名稱」，並選擇 PDF 檔案或貼上 Drive 連結。"); return; }
-  if (file && file.size > 15 * 1024 * 1024) { alert("⚠️ PDF 檔案請小於 15MB。"); return; }
+  if (file && file.size > 15 * 1024 * 1024) { alert("⚠️ PDF 檔案請小於 15MB；較大檔案建議先手動放入雲端「講義資料夾」再貼分享連結。"); return; }
 
   const btn = document.getElementById("btn-add-cloud-lec");
   btn.disabled = true;
-  btn.textContent = autoGenerate ? "⏳ 上傳並 AI 生成 50 題中..." : "⏳ 上傳中...";
-  msgEl.style.color = "var(--blue)";
-  msgEl.textContent = autoGenerate ? "⏳ 正在上傳 PDF 並呼叫 Gemini AI 自動產出 50 題..." : "⏳ 正在新增雲端講義...";
 
   try {
+    // ===== 第 1/2 步：純上傳 PDF 至雲端「講義資料夾」並登記至「雲端講義」 =====
+    btn.textContent = "⏳ 第 1/2 步：上傳檔案中...";
+    msgEl.style.color = "var(--blue)";
+    msgEl.textContent = file
+      ? `⏳ 第 1/2 步：正在將「${title}」（${Math.round(file.size / 1024)} KB）上傳至雲端「講義資料夾」...`
+      : `⏳ 第 1/2 步：正在登記雲端講義連結「${title}」...`;
+
     let pdfBase64 = "";
     if (file) {
       pdfBase64 = await new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve(String(reader.result || "").split(",")[1] || "");
-        reader.onerror = reject;
+        reader.onerror = () => reject(new Error("讀取本機 PDF 失敗"));
         reader.readAsDataURL(file);
       });
     }
-    await fetch(url, {
-      method: "POST", mode: "no-cors",
-      headers: { "Content-Type": "text/plain;charset=utf-8" },
-      body: JSON.stringify({ action: "uploadAndGenerateLecture", num, title, tier, desc, url: rawUrl, pdfBase64, autoGenerate })
-    });
+
+    let step1Res;
+    try {
+      step1Res = await postGasJson(url, {
+        action: "uploadLectureOnly",
+        num, title, tier, desc, url: rawUrl, pdfBase64
+      });
+    } catch (step1Err) {
+      msgEl.style.color = "var(--red)";
+      msgEl.textContent = "❌ 第 1 步上傳失敗：" + step1Err.message + "（可點「📋 查看系統日誌」確認後端錯誤，或先手動放入雲端資料夾再貼連結）";
+      return;
+    }
+
+    if (!step1Res || step1Res.status !== "ok" || !step1Res.fileId) {
+      msgEl.style.color = "var(--red)";
+      msgEl.textContent = "❌ 第 1 步上傳失敗：" + ((step1Res && step1Res.message) || "後端未回傳有效檔案結果（請點「📋 查看系統日誌」）。");
+      return;
+    }
+
+    const uploadedFileId = step1Res.fileId;
+    const savedFolder = step1Res.savedFolder || "講義資料夾";
+
+    if (!autoGenerate) {
+      document.getElementById("new-lec-num").value = "";
+      document.getElementById("new-lec-title").value = "";
+      document.getElementById("new-lec-desc").value = "";
+      document.getElementById("new-lec-url").value = "";
+      if (fileInp) fileInp.value = "";
+      msgEl.style.color = "var(--green)";
+      msgEl.textContent = `✅ 第 1 步完成！已存入「${savedFolder}」並登記至雲端講義，正在同步...`;
+      syncCloudContent(false);
+      return;
+    }
+
+    // ===== 第 2/2 步：確認檔案已在雲端後，再傳小封包讀取雲端 PDF 並由 AI 生成 50 題 =====
+    btn.textContent = "⏳ 第 2/2 步：AI 生成 50 題中...";
+    msgEl.style.color = "var(--blue)";
+    msgEl.textContent = `✅ 第 1/2 步完成（已存入「${savedFolder}」）！⏳ 第 2/2 步：正在讀取雲端 PDF 並由 Gemini AI 生成 50 題，請稍候 20～50 秒...`;
+
+    let step2Res;
+    try {
+      step2Res = await postGasJson(url, {
+        action: "generateFromDriveId",
+        fileId: uploadedFileId,
+        num, title, tier
+      });
+    } catch (step2Err) {
+      msgEl.style.color = "var(--amber)";
+      msgEl.textContent = `⚠️ 講義已成功存入「${savedFolder}」，但第 2 步 AI 生成回應異常：${step2Err.message}（請稍候按「🔄 同步雲端講義與題庫」或「📋 查看系統日誌」確認）。`;
+      return;
+    }
+
+    if (!step2Res || step2Res.status !== "ok") {
+      msgEl.style.color = "var(--amber)";
+      msgEl.textContent = `⚠️ 講義已成功存入「${savedFolder}」，但第 2 步 AI 生成失敗：${(step2Res && step2Res.message) || "未知錯誤"}（不需重傳檔案，可點「📋 查看系統日誌」排查）。`;
+      return;
+    }
+
     document.getElementById("new-lec-num").value = "";
     document.getElementById("new-lec-title").value = "";
     document.getElementById("new-lec-desc").value = "";
     document.getElementById("new-lec-url").value = "";
     if (fileInp) fileInp.value = "";
     msgEl.style.color = "var(--green)";
-    msgEl.textContent = autoGenerate
-      ? `✅ 已送出「${num}. ${title}」與 AI 生成 50 題請求！請稍候約 30 秒後點擊「🔄 同步雲端講義與題庫」查看新題目。`
-      : `✅ 已新增雲端講義「${num}. ${title}」，正在自動同步...`;
-    setTimeout(() => syncCloudContent(false), autoGenerate ? 12000 : 1500);
+    msgEl.textContent = `✅ 兩步驟全部完成！講義已存入「${savedFolder}」，AI 已新增 ${step2Res.generated || 0} 題，正在自動同步...`;
+    syncCloudContent(false);
   } catch (err) {
     msgEl.style.color = "var(--red)";
-    msgEl.textContent = "❌ 上傳失敗：" + err.message;
+    msgEl.textContent = "❌ 上傳過程發生錯誤：" + err.message;
   } finally {
     btn.disabled = false;
     btn.textContent = "🚀 上傳講義並 AI 生成 50 題";
