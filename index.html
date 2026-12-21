@@ -1067,7 +1067,7 @@ function doGet(e) {
         return jsonOut({ status: "ok", records: [] });
       }
       var lastRow = sheet.getLastRow();
-      var lastCol = Math.max(13, sheet.getLastColumn());
+      var lastCol = Math.max(14, sheet.getLastColumn());
       var vals = sheet.getRange(2, 1, lastRow - 1, lastCol).getValues();
       var records = [];
       for (var r = vals.length - 1; r &gt;= 0; r--) {
@@ -1087,7 +1087,8 @@ function doGet(e) {
           finalScore: Number(rowArr[9]) || 0,
           duration: String(rowArr[10] || ""),
           detailSummary: String(rowArr[11] || ""),
-          subjAnswersJson: String(rowArr[12] || "")
+          subjAnswersJson: String(rowArr[12] || ""),
+          fullAnswersJson: String(rowArr[13] || "")
         });
       }
       return jsonOut({ status: "ok", records: records });
@@ -1289,11 +1290,16 @@ function doPost(e) {
       sheet.appendRow([
         "交卷時間", "應考人姓名", "員工編號", "單位/股別", "測驗模式",
         "系統總預評分", "客觀題得分", "主觀題系統預評分", "人工複核加/減分",
-        "最終核定總分", "耗時", "作答明細摘要", "主觀題作答JSON"
+        "最終核定總分", "耗時", "作答明細摘要", "主觀題作答JSON", "完整作答JSON"
       ]);
-      sheet.getRange(1, 1, 1, 13).setFontWeight("bold").setBackground("#1B365D").setFontColor("#FFFFFF");
-    } else if (!sheet.getRange(1, 13).getValue()) {
-      sheet.getRange(1, 13).setValue("主觀題作答JSON").setFontWeight("bold").setBackground("#1B365D").setFontColor("#FFFFFF");
+      sheet.getRange(1, 1, 1, 14).setFontWeight("bold").setBackground("#1B365D").setFontColor("#FFFFFF");
+    } else {
+      if (!sheet.getRange(1, 13).getValue()) {
+        sheet.getRange(1, 13).setValue("主觀題作答JSON").setFontWeight("bold").setBackground("#1B365D").setFontColor("#FFFFFF");
+      }
+      if (!sheet.getRange(1, 14).getValue()) {
+        sheet.getRange(1, 14).setValue("完整作答JSON").setFontWeight("bold").setBackground("#1B365D").setFontColor("#FFFFFF");
+      }
     }
 
     if (data.action === "deleteSubmission") {
@@ -1322,6 +1328,9 @@ function doPost(e) {
       if (data.subjAnswersJson) {
         sheet.getRange(targetRow, 13).setValue(data.subjAnswersJson);
       }
+      if (data.fullAnswersJson) {
+        sheet.getRange(targetRow, 14).setValue(data.fullAnswersJson);
+      }
       return jsonOut({ status: "ok", row: targetRow });
     }
 
@@ -1331,7 +1340,7 @@ function doPost(e) {
       new Date(), data.name || "", data.empId || "", data.unit || "", data.mode || "",
       data.totalScore || 0, data.objScore || 0, data.subjScore || 0,
       0, "=F" + row + "+I" + row, data.duration || "", data.detailSummary || "",
-      data.subjAnswersJson || ""
+      data.subjAnswersJson || "", data.fullAnswersJson || ""
     ]);
     return jsonOut({ status: "ok", row: row });
   } catch (err) {
@@ -1606,6 +1615,7 @@ function jsonOut(obj) {
             </select>
             <button class="btn btn-primary btn-sm" id="btn-load-scores" onclick="loadAdminScores()">🔄 載入雲端成績紀錄</button>
             <button class="btn btn-green btn-sm" onclick="exportCloudScoresCSV()">📥 匯出成績紀錄 CSV</button>
+            <button class="btn btn-outline btn-sm" onclick="openCloudSummaryPrint('scores')">🖨️ 列印考生成績總表 (PDF)</button>
           </div>
           <div id="scores-msg" style="font-size:13.2px; font-weight:700; margin-bottom:10px; min-height:20px;"></div>
           <div class="grid-4" id="scores-kpi-wrap" style="margin-bottom:14px;"></div>
@@ -1618,8 +1628,9 @@ function jsonOut(obj) {
         <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:10px; margin-bottom:10px;">
           <h2 style="margin:0;">✍️ 雲端考卷調閱與人工閱卷</h2>
           <div style="display:flex; flex-wrap:wrap; align-items:center; gap:8px;">
-            <input type="text" id="cloud-filter-empid" placeholder="輸入員編或姓名篩選（留白顯示全部）" style="width:240px; padding:7px 11px; font-size:13.5px;" oninput="renderCloudSubmissionsTable()" onkeydown="if(event.key==='Enter') loadCloudSubmissions()">
+            <input type="text" id="cloud-filter-empid" placeholder="輸入員編或姓名篩選（留白顯示全部）" style="width:230px; padding:7px 11px; font-size:13.5px;" oninput="renderCloudSubmissionsTable()" onkeydown="if(event.key==='Enter') loadCloudSubmissions()">
             <button class="btn btn-primary btn-sm" id="btn-load-cloud-subs" onclick="loadCloudSubmissions()">🔄 載入／查詢雲端考卷</button>
+            <button class="btn btn-outline btn-sm" onclick="openCloudSummaryPrint()">🖨️ 列印考生成績總表 (PDF)</button>
           </div>
         </div>
         <p style="font-size:13px; color:var(--muted); margin-top:0; margin-bottom:12px;">
@@ -1716,11 +1727,15 @@ function jsonOut(obj) {
 <!-- 模擬考空白卷＋答案卷 PDF 預覽列印視窗（考官密碼保護） -->
 <div class="paper-modal-overlay" id="paper-print-modal">
   <div class="paper-modal-toolbar no-print">
-    <div style="font-size:15px; font-weight:800;">🖨️ 模擬考試卷 PDF 預覽（考官專用）</div>
-    <div class="paper-modal-opts">
+    <div id="pp-toolbar-title" style="font-size:15px; font-weight:800;">🖨️ 模擬考試卷 PDF 預覽（考官專用）</div>
+    <div class="paper-modal-opts" id="pp-opts-mock">
       <label><input type="checkbox" id="pp-inc-blank" checked onchange="renderPaperPrintSheet()"> 含空白試題卷</label>
       <label><input type="checkbox" id="pp-inc-answer" checked onchange="renderPaperPrintSheet()"> 含標準答案與詳解卷</label>
       <label><input type="checkbox" id="pp-inc-diag" onchange="renderPaperPrintSheet()"> 答案卷附架構圖</label>
+    </div>
+    <div class="paper-modal-opts" id="pp-opts-examinee" style="display:none;">
+      <label><input type="checkbox" id="pp-ex-inc-exp" checked onchange="renderCloudExamineePrintSheet()"> 含標準解析與講義出處</label>
+      <label><input type="checkbox" id="pp-ex-only-wrong" onchange="renderCloudExamineePrintSheet()"> 僅列印答錯／未滿分題</label>
     </div>
     <div style="display:flex; flex-wrap:wrap; gap:8px;">
       <button class="btn btn-sm" id="btn-pp-reroll" style="background:#38BDF8; color:#0F172A;" onclick="rerollMockPaperPrint()">🔄 重抽一份新卷</button>
@@ -2862,6 +2877,9 @@ function openMockPaperPrint(source) {
       questions: data.questions
     };
   }
+  document.getElementById("pp-toolbar-title").textContent = "🖨️ 模擬考試卷 PDF 預覽（考官專用）";
+  document.getElementById("pp-opts-mock").style.display = "flex";
+  document.getElementById("pp-opts-examinee").style.display = "none";
   document.getElementById("btn-pp-reroll").style.display = (source === "new") ? "inline-flex" : "none";
   document.getElementById("pp-inc-blank").checked = true;
   document.getElementById("pp-inc-answer").checked = true;
@@ -3709,12 +3727,23 @@ async function uploadToGoogleSheets(isManualUpdate = false) {
       explanation: it.explanation, manualNote: it.manualNote || ""
     }));
 
+  const fullList = lastResult.items.map(it => ({
+    id: it.id, type: it.type, points: it.points,
+    earned: it.earned,
+    origEarned: it.origEarned !== undefined ? it.origEarned : it.earned,
+    userAns: it.userAnsDisplay,
+    answer: it.answer,
+    pct: it.subjEval ? it.subjEval.pct : null,
+    manualNote: it.manualNote || ""
+  }));
+
   const payload = {
     name: lastResult.name, empId: lastResult.empId, unit: lastResult.unit,
     mode: lastResult.modeLabel + (isManualUpdate ? "（人工閱卷核定）" : ""), totalScore: lastResult.totalScore,
     objScore: lastResult.objScore, subjScore: lastResult.subjScore,
     duration: lastResult.duration, detailSummary,
-    subjAnswersJson: JSON.stringify(subjList)
+    subjAnswersJson: JSON.stringify(subjList),
+    fullAnswersJson: JSON.stringify(fullList)
   };
 
   try {
@@ -4193,7 +4222,10 @@ function renderCloudSubmissionsTable() {
         <td>${rec.subjScore}</td>
         <td style="font-weight:700; color:${rec.manualDelta >= 0 ? 'var(--green)' : 'var(--red)'};">${deltaStr}</td>
         <td style="font-weight:800; color:var(--navy); font-size:14.5px;">${rec.finalScore}</td>
-        <td><button class="btn btn-primary btn-sm" onclick="openCloudPaper(${origIdx})">✍️ 調閱批改</button></td>
+        <td style="white-space:nowrap;">
+          <button class="btn btn-primary btn-sm" onclick="openCloudPaper(${origIdx})">✍️ 調閱批改</button>
+          <button class="btn btn-outline btn-sm" style="margin-left:4px;" onclick="openCloudExamineePrint(${origIdx})">🖨️ 列印答題</button>
+        </td>
       </tr>`;
   }).join("");
 
@@ -4271,7 +4303,10 @@ function openCloudPaper(cacheIdx) {
         <div style="font-size:16px; font-weight:800; color:var(--navy);">📋 正在批改：${escapeHtml(rec.name)}（員編：${escapeHtml(rec.empId)}｜${escapeHtml(rec.unit)}）</div>
         <div style="font-size:12.8px; color:var(--muted);">試算表第 ${rec.row} 列｜交卷時間：${escapeHtml(rec.time)}｜客觀題：${rec.objScore} 分｜原主觀預評：${rec.subjScore} 分</div>
       </div>
-      <button class="btn btn-outline btn-sm" onclick="document.getElementById('cloud-paper-editor').style.display='none'">✕ 關閉考卷</button>
+      <div style="display:flex; flex-wrap:wrap; gap:6px;">
+        <button class="btn btn-blue btn-sm" onclick="openCloudExamineePrint(${cacheIdx})">🖨️ 列印整份答題卷 (PDF)</button>
+        <button class="btn btn-outline btn-sm" onclick="document.getElementById('cloud-paper-editor').style.display='none'">✕ 關閉考卷</button>
+      </div>
     </div>
     ${bodyHtml}
     <div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:12px; background:#fff; border:1.5px solid var(--navy); border-radius:8px; padding:12px 16px; margin-top:12px;">
@@ -4334,11 +4369,28 @@ async function saveCloudPaperGrade() {
   btn.textContent = "⏳ 正在寫回雲端...";
   const msgEl = document.getElementById("cloud-grading-msg");
 
+  let updatedFullJson = rec.fullAnswersJson || "";
+  if (updatedFullJson && subjItems.length > 0) {
+    try {
+      const fullArr = JSON.parse(updatedFullJson);
+      const subjMap = {};
+      subjItems.forEach(s => { subjMap[s.id] = s; });
+      fullArr.forEach(f => {
+        if (subjMap[f.id]) {
+          f.earned = subjMap[f.id].earned;
+          f.manualNote = subjMap[f.id].manualNote || "";
+        }
+      });
+      updatedFullJson = JSON.stringify(fullArr);
+    } catch (e) {}
+  }
+
   const payload = {
     action: "updateGrade",
     row: rec.row,
     manualDelta: delta,
-    subjAnswersJson: subjItems.length > 0 ? JSON.stringify(subjItems) : rec.subjAnswersJson
+    subjAnswersJson: subjItems.length > 0 ? JSON.stringify(subjItems) : rec.subjAnswersJson,
+    fullAnswersJson: updatedFullJson
   };
 
   try {
@@ -4358,6 +4410,317 @@ async function saveCloudPaperGrade() {
     btn.disabled = false;
     btn.textContent = "✅ 儲存人工閱卷並回寫雲端試算表";
   }
+}
+
+
+// ==================== 雲端考卷調閱：考生成績總表列印 & 整份考生答題列印 ====================
+let activePrintExamineeIdx = -1;
+
+function openCloudSummaryPrint(sourceTab = "grading") {
+  if (!cloudSubmissionsCache || cloudSubmissionsCache.length === 0) {
+    alert("⚠️ 請先點擊「🔄 載入／查詢雲端考卷」載入成績紀錄後再列印。");
+    return;
+  }
+  let kw = "";
+  let reviewFlt = "";
+  if (sourceTab === "scores") {
+    kw = ((document.getElementById("scores-search") || {}).value || "").trim().toLowerCase();
+    reviewFlt = (document.getElementById("scores-review-flt") || {}).value || "";
+  } else {
+    kw = ((document.getElementById("cloud-filter-empid") || {}).value || "").trim().toLowerCase();
+  }
+
+  const list = cloudSubmissionsCache.filter(rec => {
+    const reviewed = rec.mode.includes("已人工閱卷") || rec.manualDelta !== 0;
+    if (reviewFlt === "pending" && reviewed) return false;
+    if (reviewFlt === "reviewed" && !reviewed) return false;
+    if (kw) {
+      const hay = `${rec.empId} ${rec.name} ${rec.unit} ${rec.mode}`.toLowerCase();
+      if (!hay.includes(kw)) return false;
+    }
+    return true;
+  });
+
+  if (list.length === 0) {
+    alert("⚠️ 目前篩選條件下無任何考生成績可列印。");
+    return;
+  }
+
+  const totalN = list.length;
+  const scores = list.map(r => Number(r.finalScore) || 0);
+  const avgScore = Math.round((scores.reduce((a, b) => a + b, 0) / totalN) * 10) / 10;
+  const maxScore = Math.max(...scores);
+  const minScore = Math.min(...scores);
+  const passCount = scores.filter(s => s >= 60).length;
+  const passRate = Math.round((passCount / totalN) * 100);
+  const dateStr = new Date().toLocaleString("zh-TW");
+  const filterNote = kw ? `（篩選條件：${escapeHtml(kw)}）` : "（全部正式測驗紀錄）";
+
+  const rowsHtml = list.map((rec, idx) => {
+    const reviewed = rec.mode.includes("已人工閱卷") || rec.manualDelta !== 0;
+    const statusStr = reviewed ? "已閱卷" : "待閱卷";
+    const passStr = (Number(rec.finalScore) || 0) >= 60 ? "及格" : "未達60";
+    const deltaStr = rec.manualDelta > 0 ? `+${rec.manualDelta}` : `${rec.manualDelta}`;
+    return `
+      <tr>
+        <td>${idx + 1}</td>
+        <td style="white-space:nowrap;">${escapeHtml(rec.time)}</td>
+        <td>${escapeHtml(rec.empId)}</td>
+        <td><b>${escapeHtml(rec.name)}</b></td>
+        <td>${escapeHtml(rec.unit)}</td>
+        <td style="text-align:left; font-size:12px;">${escapeHtml(rec.mode)}</td>
+        <td>${rec.objScore}</td>
+        <td>${rec.subjScore}</td>
+        <td>${deltaStr}</td>
+        <td style="font-weight:800; color:#1B365D;">${rec.finalScore}</td>
+        <td>${passStr}／${statusStr}</td>
+      </tr>`;
+  }).join("");
+
+  document.getElementById("pp-toolbar-title").textContent = "🖨️ 考生成績總表 PDF 預覽（考官專用）";
+  document.getElementById("pp-opts-mock").style.display = "none";
+  document.getElementById("pp-opts-examinee").style.display = "none";
+  document.getElementById("btn-pp-reroll").style.display = "none";
+
+  document.getElementById("paper-print-sheet").innerHTML = `
+    <div class="paper-header">
+      <h2>中華電信現場查修人員 寬頻維運正式測驗 成績總表</h2>
+      <div class="paper-meta">列印時間：${escapeHtml(dateStr)}　｜　統計範圍：共 ${totalN} 人次 ${filterNote}</div>
+    </div>
+    <div style="display:grid; grid-template-columns:repeat(4, 1fr); gap:10px; margin-bottom:16px;">
+      <div style="border:1px solid #CBD5E1; border-radius:6px; padding:8px; text-align:center; background:#F8FAFC;">
+        <div style="font-size:20px; font-weight:800; color:#1B365D;">${totalN} 人</div>
+        <div style="font-size:12px; color:#475569;">應考總人數</div>
+      </div>
+      <div style="border:1px solid #CBD5E1; border-radius:6px; padding:8px; text-align:center; background:#F8FAFC;">
+        <div style="font-size:20px; font-weight:800; color:#2B6CB0;">${avgScore} 分</div>
+        <div style="font-size:12px; color:#475569;">平均最終核定總分</div>
+      </div>
+      <div style="border:1px solid #CBD5E1; border-radius:6px; padding:8px; text-align:center; background:#F8FAFC;">
+        <div style="font-size:20px; font-weight:800; color:#16A34A;">${passCount} 人（${passRate}%）</div>
+        <div style="font-size:12px; color:#475569;">及格人數／及格率（≥60分）</div>
+      </div>
+      <div style="border:1px solid #CBD5E1; border-radius:6px; padding:8px; text-align:center; background:#F8FAFC;">
+        <div style="font-size:20px; font-weight:800; color:#D97706;">${maxScore} / ${minScore}</div>
+        <div style="font-size:12px; color:#475569;">最高分 ／ 最低分</div>
+      </div>
+    </div>
+    <table class="paper-ans-grid" style="font-size:12.3px;">
+      <thead>
+        <tr>
+          <th style="width:36px;">序</th>
+          <th>交卷時間</th>
+          <th>員編</th>
+          <th>姓名</th>
+          <th>服務單位</th>
+          <th>測驗模式</th>
+          <th>客觀</th>
+          <th>主觀</th>
+          <th>加減</th>
+          <th>總分</th>
+          <th>結果／狀態</th>
+        </tr>
+      </thead>
+      <tbody>${rowsHtml}</tbody>
+    </table>
+    <div style="margin-top:28px; display:flex; justify-content:space-between; font-size:13.5px; font-weight:700; color:#1E293B;">
+      <span>製表／監考官簽章：______________________</span>
+      <span>單位主管核章：______________________</span>
+      <span>日期：　　年　　月　　日</span>
+    </div>`;
+
+  document.getElementById("paper-print-modal").classList.add("open");
+}
+
+function buildExamineeFullItems(rec) {
+  const bankMap = {};
+  QUESTION_BANK.forEach(q => { bankMap[q.id] = q; });
+
+  const subjMap = {};
+  if (rec.subjAnswersJson) {
+    try {
+      const arr = JSON.parse(rec.subjAnswersJson);
+      arr.forEach(s => { subjMap[s.id] = s; });
+    } catch (e) {}
+  }
+
+  if (rec.fullAnswersJson) {
+    try {
+      const rawFull = JSON.parse(rec.fullAnswersJson);
+      if (Array.isArray(rawFull) && rawFull.length > 0) {
+        return rawFull.map(it => {
+          const bq = bankMap[it.id] || {};
+          const sm = subjMap[it.id] || {};
+          return {
+            id: it.id,
+            type: it.type || bq.type || sm.type || "單選題",
+            points: Number(it.points) || 0,
+            earned: sm.earned !== undefined ? Number(sm.earned) : (Number(it.earned) || 0),
+            origEarned: it.origEarned !== undefined ? Number(it.origEarned) : (Number(it.earned) || 0),
+            question: bq.question || sm.question || `（題庫查無題目文字：${it.id}）`,
+            options: bq.options || "",
+            userAns: sm.userAns !== undefined ? sm.userAns : (it.userAns || "（未作答）"),
+            answer: bq.answer || it.answer || "",
+            explanation: bq.explanation || sm.explanation || "",
+            source: bq.source || "",
+            pct: sm.pct !== undefined ? sm.pct : it.pct,
+            manualNote: sm.manualNote !== undefined ? sm.manualNote : (it.manualNote || "")
+          };
+        });
+      }
+    } catch (e) {}
+  }
+
+  const items = [];
+  const seen = new Set();
+  const re = /\[([^\]:\s]+):([0-9.]+)\/([0-9.]+)(?:\((\d+)%\))?\]/g;
+  const summary = String(rec.detailSummary || "");
+  let m;
+  while ((m = re.exec(summary)) !== null) {
+    const qid = m[1];
+    if (seen.has(qid)) continue;
+    seen.add(qid);
+    const earned = Number(m[2]) || 0;
+    const points = Number(m[3]) || 0;
+    const pct = m[4] !== undefined ? Number(m[4]) : null;
+    const bq = bankMap[qid] || {};
+    const sm = subjMap[qid] || {};
+    const qType = bq.type || sm.type || "單選題";
+    let userAns = sm.userAns;
+    if (userAns === undefined) {
+      if (earned >= points && points > 0) {
+        userAns = `${bq.answer || "—"}（答對）`;
+      } else {
+        userAns = "（舊版紀錄未留存誤選選項，本題答錯）";
+      }
+    }
+    items.push({
+      id: qid,
+      type: qType,
+      points,
+      earned: sm.earned !== undefined ? Number(sm.earned) : earned,
+      origEarned: sm.origEarned !== undefined ? Number(sm.origEarned) : earned,
+      question: bq.question || sm.question || `（題庫查無題目文字：${qid}）`,
+      options: bq.options || "",
+      userAns: userAns || "（未作答）",
+      answer: bq.answer || "",
+      explanation: bq.explanation || sm.explanation || "",
+      source: bq.source || "",
+      pct: sm.pct !== undefined ? sm.pct : pct,
+      manualNote: sm.manualNote || ""
+    });
+  }
+
+  if (items.length === 0 && Object.keys(subjMap).length > 0) {
+    Object.values(subjMap).forEach(sm => {
+      const bq = bankMap[sm.id] || {};
+      items.push({
+        id: sm.id, type: sm.type || bq.type || "問答題",
+        points: Number(sm.points) || 0, earned: Number(sm.earned) || 0,
+        origEarned: Number(sm.origEarned) || 0,
+        question: bq.question || sm.question || "",
+        options: bq.options || "",
+        userAns: sm.userAns || "（未作答）",
+        answer: bq.answer || "",
+        explanation: bq.explanation || sm.explanation || "",
+        source: bq.source || "",
+        pct: sm.pct, manualNote: sm.manualNote || ""
+      });
+    });
+  }
+  return items;
+}
+
+function openCloudExamineePrint(cacheIdx) {
+  const rec = cloudSubmissionsCache[cacheIdx];
+  if (!rec) return;
+  activePrintExamineeIdx = cacheIdx;
+  document.getElementById("pp-toolbar-title").textContent = `🖨️ 考生整份答題卷 PDF 預覽：${rec.name}（${rec.empId}）`;
+  document.getElementById("pp-opts-mock").style.display = "none";
+  document.getElementById("pp-opts-examinee").style.display = "flex";
+  document.getElementById("btn-pp-reroll").style.display = "none";
+  document.getElementById("pp-ex-inc-exp").checked = true;
+  document.getElementById("pp-ex-only-wrong").checked = false;
+  renderCloudExamineePrintSheet();
+  document.getElementById("paper-print-modal").classList.add("open");
+}
+
+function renderCloudExamineePrintSheet() {
+  const rec = cloudSubmissionsCache[activePrintExamineeIdx];
+  if (!rec) return;
+  const incExp = document.getElementById("pp-ex-inc-exp").checked;
+  const onlyWrong = document.getElementById("pp-ex-only-wrong").checked;
+  const allItems = buildExamineeFullItems(rec);
+  const filtered = onlyWrong ? allItems.filter(it => it.earned < it.points) : allItems;
+
+  const violMatch = String(rec.detailSummary || "").match(/\[切屏違規:[^\]]+\]/);
+  const violText = violMatch ? violMatch[0] : "";
+  const deltaStr = rec.manualDelta > 0 ? `+${rec.manualDelta}` : `${rec.manualDelta}`;
+  const isLegacyObj = !rec.fullAnswersJson;
+
+  let bodyHtml = "";
+  if (filtered.length === 0) {
+    bodyHtml = `<div style="text-align:center; padding:30px; color:#64748B;">${onlyWrong ? "🎉 本份考卷無答錯或未滿分題目！" : "⚠️ 此筆紀錄尚無可還原的作答題目明細。"}</div>`;
+  } else {
+    bodyHtml = filtered.map(it => {
+      const qNo = allItems.indexOf(it) + 1;
+      const isFull = it.earned >= it.points && it.points > 0;
+      const isZero = it.earned <= 0;
+      const statusBg = isFull ? "#DCFCE7" : (isZero ? "#FEE2E2" : "#FEF3C7");
+      const statusFg = isFull ? "#166534" : (isZero ? "#991B1B" : "#92400E");
+      const statusTxt = isFull ? "滿分" : (isZero ? "0 分" : "部分得分");
+      const optsHtml = (it.options && it.type !== "是非題")
+        ? `<div class="paper-q-opts" style="margin-left:18px; color:#334155;">${escapeHtml(it.options)}</div>`
+        : "";
+      const noteHtml = it.manualNote
+        ? `<div style="margin-top:4px; color:#1D4ED8; font-size:12.8px;"><b>✍️ 考官評語：</b>${escapeHtml(it.manualNote)}</div>`
+        : "";
+      const expHtml = incExp
+        ? `<div style="margin-top:4px; font-size:12.8px; color:#334155; white-space:pre-line;"><b>📖 標準解析：</b>${escapeHtml(it.explanation || "—")}</div>
+           ${it.source ? `<div style="margin-top:2px; font-size:12px; color:#1E40AF;"><b>📚 講義出處：</b>${escapeHtml(it.source)}</div>` : ""}`
+        : "";
+      return `
+        <div class="paper-sol-item" style="padding:10px 0;">
+          <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:4px;">
+            <span style="font-weight:800; color:#1B365D;">第 ${qNo} 題（${escapeHtml(it.id)}｜${escapeHtml(it.type)}｜配分 ${it.points} 分）</span>
+            <span style="background:${statusBg}; color:${statusFg}; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:800;">得分：${it.earned} / ${it.points} 分（${statusTxt}）</span>
+          </div>
+          <div class="paper-q-stem" style="margin-bottom:4px;">${escapeHtml(it.question)}</div>
+          ${optsHtml}
+          <div style="margin-top:6px; padding:7px 10px; background:#F8FAFC; border:1px solid #CBD5E1; border-radius:6px; font-size:13px;">
+            <div><b>📝 考生作答：</b><span style="white-space:pre-line; color:#0F172A;">${escapeHtml(it.userAns)}</span></div>
+            <div style="margin-top:4px;"><b>✅ 標準答案：</b><span class="paper-sol-ans" style="white-space:pre-line;">${escapeHtml(it.answer || "詳見標準解析")}</span></div>
+            ${noteHtml}
+            ${expHtml}
+          </div>
+        </div>`;
+    }).join("");
+  }
+
+  document.getElementById("paper-print-sheet").innerHTML = `
+    <div class="paper-header">
+      <h2>中華電信現場查修人員 寬頻維運正式測驗 考生答題與詳解卷</h2>
+      <div class="paper-meta">測驗模式：${escapeHtml(rec.mode)}　｜　交卷時間：${escapeHtml(rec.time)}　｜　作答耗時：${escapeHtml(rec.duration || "—")} ${violText ? "｜" + escapeHtml(violText) : ""}</div>
+    </div>
+    <div class="paper-examinee-box">
+      <span>應考人姓名：${escapeHtml(rec.name)}</span>
+      <span>員工編號：${escapeHtml(rec.empId)}</span>
+      <span>服務單位：${escapeHtml(rec.unit)}</span>
+      <span>最終核定總分：<span style="color:#B91C1C; font-size:16px;">${rec.finalScore} 分</span></span>
+    </div>
+    <div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; background:#EFF6FF; border:1px solid #93C5FD; border-radius:6px; padding:7px 12px; margin-bottom:12px; font-size:13px;">
+      <span>客觀題得分：<b>${rec.objScore} 分</b></span>
+      <span>主觀題系統預評：<b>${rec.subjScore} 分</b></span>
+      <span>人工複核加減分：<b>${deltaStr} 分</b></span>
+      <span>列印題數：<b>${filtered.length} / ${allItems.length} 題</b></span>
+    </div>
+    ${isLegacyObj ? '<div style="background:#FFFBEB; border:1px solid #FCD34D; color:#92400E; padding:6px 10px; border-radius:6px; font-size:12.3px; margin-bottom:10px;">ℹ️ 此份考卷為舊版紀錄，系統已自動從題庫還原全部題目、標準答案與詳解；客觀題答錯處未留存原始誤選選項（新版更新 Code.gs 後交卷之考卷將完整保留每題作答選項）。</div>' : ''}
+    ${bodyHtml}
+    <div style="margin-top:24px; display:flex; justify-content:space-between; font-size:13.5px; font-weight:700; color:#1E293B;">
+      <span>考生確認簽名：______________________</span>
+      <span>閱卷考官簽章：______________________</span>
+      <span>日期：　　年　　月　　日</span>
+    </div>`;
 }
 
 function exportCSV() {
