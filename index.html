@@ -1192,7 +1192,13 @@ function doPost(e) {
       if (data.pdfBase64) {
         var bytes = Utilities.base64Decode(data.pdfBase64);
         pdfBlob = Utilities.newBlob(bytes, "application/pdf", String(data.title || "lecture.pdf"));
-        var created = DriveApp.createFile(pdfBlob);
+        var targetFolderId = "1e-6_T3qcAxBI21imSTe9X2zllWrF6D6P";
+        var created;
+        try {
+          created = DriveApp.getFolderById(targetFolderId).createFile(pdfBlob);
+        } catch (folderErr) {
+          created = DriveApp.createFile(pdfBlob);
+        }
         created.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
         fileId = created.getId();
       } else if (fileId) {
@@ -1413,11 +1419,15 @@ function generate50QuestionsWithGemini(ss, pdfBlob, lecNum, lecTitle, tier) {
     }],
     generationConfig: { responseMimeType: "application/json" }
   };
-  var resp = UrlFetchApp.fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=" + apiKey, {
-    method: "post", contentType: "application/json", payload: JSON.stringify(payload), muteHttpExceptions: true
+  var resp = UrlFetchApp.fetch("https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent", {
+    method: "post",
+    contentType: "application/json",
+    headers: { "x-goog-api-key": apiKey },
+    payload: JSON.stringify(payload),
+    muteHttpExceptions: true
   });
   var resObj = JSON.parse(resp.getContentText());
-  var txt = resObj.candidates[0].content.parts[0].text;
+  var txt = resObj.candidates[0].content.parts[0].text.replace(/^```json\s*/i, "").replace(/```\s*$/, "").trim();
   var arr = JSON.parse(txt);
   var qSheet = getOrCreateQuestionSheet(ss);
   var added = 0;
